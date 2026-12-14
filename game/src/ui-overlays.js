@@ -115,10 +115,12 @@ export function drawIntentBadges(ctx, battle, intents) {
     const label = `${intent.dmg}!`;
     ctx.font = `900 16px ${FONT}`;
     const w = ctx.measureText(label).width + 12;
-    pill(ctx, px + T - w - 1, py + 1, w, 21, '#e8432e', '#ffffff', 2);
+    // At the struck figure's upper-right, beside its head (never on the HP bar or another unit's body).
+    const bx = px + T / 2 + 13;
+    pill(ctx, bx, py + 12, w, 21, '#e8432e', '#ffffff', 2);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.fillText(label, px + T - w / 2 - 1, py + 17);
+    ctx.fillText(label, bx + w / 2, py + 28);
   }
 }
 

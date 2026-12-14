@@ -122,7 +122,8 @@ export function drawFloater(ctx, f) {
   const pop = f.t < 0.12 ? 0.6 + (f.t / 0.12) * 0.6 : 1.2 - Math.min(0.2, (f.t - 0.12) * 0.6);
   const size = (f.kind === 'miss' ? 38 : f.kind === 'relay' ? 30 : 54) * pop * (f.big ?? 1);
   // Above the unit's HP bar (never over the figure), rising only a little.
-  const y = py - (f.high ? 72 : 22) - Math.min(1, f.t / f.life) * 10;
+  // Above the unit's HP bar (never over the figure); a MISS and its reason go one row higher still.
+  const y = py - (f.high ? 70 : 10) - (f.kind === 'miss' ? T : 0) - Math.min(1, f.t / f.life) * 10;
   ctx.save();
   ctx.globalAlpha = f.t > f.life - 0.3 ? Math.max(0, (f.life - f.t) / 0.3) : 1;
   ctx.font = `900 ${size}px ${FONT}`;

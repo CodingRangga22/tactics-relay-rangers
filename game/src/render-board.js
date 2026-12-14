@@ -108,23 +108,24 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
     blob(ctx, px + 27, py + 22, 5, '#6cc46f');
     blob(ctx, px + 40 + r * 4, py + 36, 3, '#ff6b8a');
   } else if (id === 'high') {
-    // A raised grassy plateau (its height is the block's front face): sunlit top, a bright rim at the back.
-    ctx.fillStyle = '#c9e86a';
+    // A raised earthy plateau: warm ochre top, a thin grass rim, a "^" marker; its height is the block's front face.
+    ctx.fillStyle = '#e4b45e';
     ctx.fillRect(px, py, T, T);
-    ctx.fillStyle = '#e4f59a';
-    ctx.fillRect(px, py, T, 6);
-    ctx.strokeStyle = '#9cc24a';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i += 1) {
-      const tx = px + 12 + hash(gx, gy, i) * 40;
-      const ty = py + 18 + hash(gx, gy, i + 4) * 34;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx - 3, ty - 6);
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(tx + 3, ty - 6);
-      ctx.stroke();
-    }
+    ctx.fillStyle = '#efc878';
+    ctx.fillRect(px + 6, py + 10, T - 12, T - 18);
+    ctx.fillStyle = '#6cbf4a';
+    ctx.fillRect(px, py, T, 5);
+    ctx.fillStyle = '#8fd65e';
+    ctx.fillRect(px, py, T, 2);
+    ctx.beginPath();
+    ctx.moveTo(px + 22, py + 42);
+    ctx.lineTo(px + 32, py + 28);
+    ctx.lineTo(px + 42, py + 42);
+    ctx.strokeStyle = '#9a6a2a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
   } else if (id === 'water') {
     ctx.fillStyle = '#5cc2f2';
     ctx.fillRect(px, py, T, T);
@@ -297,7 +298,7 @@ export function drawBackdrop(ctx) {
   }
 }
 
-const SIDE = { high: ['#a0743a', '#7d5624'], wall: ['#7b8597', '#5d6677'], grass: ['#7cc25d', '#5fa344'] };
+const SIDE = { high: ['#8a5a2b', '#62401c'], wall: ['#7b8597', '#5d6677'], grass: ['#7cc25d', '#5fa344'] };
 
 /**
  * The board as a diorama: a raised slab under the grid, every tile a block with a visible front face, hills one
@@ -424,7 +425,7 @@ export function drawZoneOutline(ctx, battle) {
 export const UNIT_SCALE = { normal: 1.2, boss: 1.8 };
 
 /** Where a unit's feet stand inside its tile: the lower third (feet line at 80% of the tile). */
-const FEET_AT = 0.85;
+const FEET_AT = 0.89;
 
 /** Draw a unit figure standing on its tile (ring under the feet, head may overlap the tile behind). */
 export function drawUnit(ctx, unit, opts = {}) {
@@ -442,35 +443,41 @@ export function drawUnit(ctx, unit, opts = {}) {
   drawUnitSilhouette(ctx, unit.kind, unit.team, cx, cy - (opts.lift ?? 0), 64 * k, { faded: opts.faded });
 }
 
-/** The HP bar with its number, above the unit's head (drawn after every figure so nothing hides it). */
+/**
+ * The HP bar (34 x 6) with its number, just above the unit's head, drawn in a top layer after every figure.
+ * It sits below the feet of the unit in the row behind, and the number sits left of that unit's legs,
+ * so it never hides another figure's body.
+ */
 export function drawUnitHud(ctx, unit, pos) {
   const T = LAYOUT.tile;
   const [px, py] = pos ?? tileToScreen(unit.x, unit.y);
   const cx = px + T / 2;
-  const bw = 44;
-  const bx = cx - bw / 2 + 8;
-  const by = py - (unit.boss ? 66 : 16);
+  const bw = 34;
+  const bx = cx - bw / 2 + 2;
+  const by = py - (unit.boss ? 62 : 2);
   ctx.fillStyle = INK;
-  ctx.fillRect(bx - 3, by - 3, bw + 6, 14);
+  ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, 9);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(bx, by, bw, 8);
+  ctx.fillRect(bx, by, bw, 6);
   ctx.fillStyle = unit.team === 'enemy' ? '#ff4b3a' : unit.hp / unit.maxHp > 0.35 ? '#2fd06e' : '#ffb020';
-  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 8);
+  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 6);
+  ctx.font = `900 12px ${FONT}`;
+  const label = String(unit.hp);
+  const lw = Math.max(18, ctx.measureText(label).width + 8);
   ctx.beginPath();
-  ctx.arc(bx - 10, by + 4, 12, 0, Math.PI * 2);
+  ctx.roundRect(bx - lw - 1, by - 3.5, lw, 13, 6);
   ctx.fillStyle = INK;
   ctx.fill();
-  ctx.font = `900 ${unit.hp >= 10 ? 13 : 14}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(unit.hp), bx - 10, by + 9);
-  statusesOf(unit).forEach((id, i) => drawStatusIcon(ctx, px + 1, py + 4 + i * 17, id));
+  ctx.fillText(label, bx - lw / 2 - 1, by + 7);
+  statusesOf(unit).forEach((id, i) => drawStatusIcon(ctx, px + 1, py + 14 + i * 17, id));
 }
 
 /** Screen y just above a unit's HP bar: floating numbers sit there, never over the figure. */
 export function aboveHpBar(unit) {
   const [, py] = tileToScreen(unit.x, unit.y);
-  return py - (unit.boss ? 72 : 22);
+  return py - (unit.boss ? 70 : 10);
 }
 
 /** The status effects a unit carries now, in a fixed order (burn, chill, pinned, guarded, marked, shaken). */

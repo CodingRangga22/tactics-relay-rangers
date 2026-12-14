@@ -99,7 +99,7 @@ const SHAPES = {
   // Rangers
   shield(ctx, k, fill, ink, accent) {
     figure(ctx, k, fill, ink, { wide: 1.1 });
-    path(ctx, [[-4 * k, -31 * k], [0, -42 * k], [4 * k, -31 * k]]);
+    path(ctx, [[-4 * k, -31 * k], [0, -37 * k], [4 * k, -31 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
     path(ctx, [[-27 * k, -14 * k], [-7 * k, -16 * k], [-6 * k, 4 * k], [-17 * k, 17 * k], [-28 * k, 4 * k]]);
     finish(ctx, accent, ink, 3 * k);
@@ -108,7 +108,7 @@ const SHAPES = {
   },
   bow(ctx, k, fill, ink, accent) {
     figure(ctx, k, fill, ink);
-    path(ctx, [[0, -42 * k], [-11 * k, -20 * k], [11 * k, -20 * k]]);
+    path(ctx, [[0, -40 * k], [-11 * k, -20 * k], [11 * k, -20 * k]]);
     finish(ctx, accent, ink, 3 * k);
     ctx.beginPath();
     ctx.arc(10 * k, -6 * k, 22 * k, -1.25, 1.25);
@@ -152,7 +152,7 @@ const SHAPES = {
   },
   staff(ctx, k, fill, ink, accent) {
     figure(ctx, k, fill, ink);
-    path(ctx, [[-12 * k, -28 * k], [0, -46 * k], [12 * k, -28 * k]]);
+    path(ctx, [[-12 * k, -28 * k], [0, -42 * k], [12 * k, -28 * k]]);
     finish(ctx, accent, ink, 3 * k);
     stick(ctx, k, -20, 16, -20, -30, haloPass ? INK : ink, 3.5);
     path(ctx, [[-20 * k, -46 * k], [-13 * k, -36 * k], [-20 * k, -26 * k], [-27 * k, -36 * k]]);
@@ -176,61 +176,128 @@ const SHAPES = {
     path(ctx, [[18 * k, -46 * k], [38 * k, -40 * k], [18 * k, -32 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
   },
-  // Raiders
+  // Raiders: each kind has its own body shape (not just a different arm), so they read apart in greyscale.
   horns(ctx, k, fill, ink, accent) {
+    // Horned humanoid with a big axe.
+    stick(ctx, k, 14, 14, 24, -40, haloPass ? INK : ink, 4);
     figure(ctx, k, fill, ink, { wide: 1.15, square: true });
     for (const s of [-1, 1]) {
       path(ctx, [[s * 6 * k, -31 * k], [s * 24 * k, -46 * k], [s * 18 * k, -34 * k], [s * 10 * k, -27 * k]]);
       finish(ctx, accent, ink, 2.5 * k);
     }
+    path(ctx, [[22 * k, -44 * k], [38 * k, -48 * k], [42 * k, -34 * k], [36 * k, -22 * k], [24 * k, -28 * k]]);
+    finish(ctx, '#d9dde6', ink, 2.5 * k);
   },
   sling(ctx, k, fill, ink, accent) {
-    figure(ctx, k, fill, ink, { square: true });
-    stick(ctx, k, 10, -10, 18, -32, haloPass ? INK : ink, 3);
+    // Small wheeled body with a long sling arm raised high.
+    for (const s of [-1, 1]) {
+      circle(ctx, s * 11 * k, 9 * k, 7 * k);
+      finish(ctx, '#2a2630', ink, 2.5 * k);
+    }
+    path(ctx, [[-16 * k, 4 * k], [-14 * k, -12 * k], [14 * k, -12 * k], [16 * k, 4 * k]]);
+    finish(ctx, fill, ink, 3 * k);
     ctx.beginPath();
-    ctx.arc(24 * k, -38 * k, 9 * k, 0, Math.PI * 2);
-    ctx.lineWidth = 2 * k + haloPass;
-    ctx.strokeStyle = haloPass ? INK : ink;
-    ctx.stroke();
-    circle(ctx, 32 * k, -42 * k, 5 * k);
-    finish(ctx, accent, ink, 2 * k);
+    ctx.arc(0, -12 * k, 10 * k, Math.PI, 0);
+    finish(ctx, fill, ink, 3 * k);
+    circle(ctx, -3 * k, -15 * k, 3.5 * k);
+    finish(ctx, '#ff5a3d', '#ff5a3d', 1);
+    stick(ctx, k, 8, -10, 22, -50, haloPass ? INK : ink, 4);
+    stick(ctx, k, 22, -50, 32, -40, haloPass ? INK : ink, 2);
+    circle(ctx, 33 * k, -37 * k, 6 * k);
+    finish(ctx, accent, ink, 2.5 * k);
   },
   ram(ctx, k, fill, ink, accent) {
-    figure(ctx, k, fill, ink, { wide: 1.25, square: true });
-    path(ctx, [[-16 * k, -12 * k], [26 * k, -12 * k], [26 * k, -3 * k], [-16 * k, -3 * k]]);
-    finish(ctx, '#a0663a', ink, 3 * k);
-    path(ctx, [[24 * k, -16 * k], [34 * k, -14 * k], [34 * k, -1 * k], [24 * k, 1 * k]]);
+    // Wide low tank on treads with a big front ram.
+    path(ctx, [[-34 * k, 6 * k], [30 * k, 6 * k], [34 * k, 11 * k], [30 * k, 17 * k], [-34 * k, 17 * k], [-38 * k, 11 * k]]);
+    finish(ctx, '#2a2630', ink, 3 * k);
+    path(ctx, [[-32 * k, 6 * k], [-28 * k, -18 * k], [22 * k, -18 * k], [28 * k, 6 * k]]);
+    finish(ctx, fill, ink, 3 * k);
+    path(ctx, [[-14 * k, -18 * k], [-10 * k, -32 * k], [8 * k, -32 * k], [12 * k, -18 * k]]);
+    finish(ctx, fill, ink, 3 * k);
+    path(ctx, [[-6 * k, -27 * k], [6 * k, -27 * k], [6 * k, -23 * k], [-6 * k, -23 * k]]);
+    finish(ctx, '#ff5a3d', '#ff5a3d', 1);
+    path(ctx, [[24 * k, -22 * k], [34 * k, -22 * k], [46 * k, -14 * k], [40 * k, -6 * k], [46 * k, 2 * k], [34 * k, 10 * k], [24 * k, 10 * k]]);
     finish(ctx, accent, ink, 3 * k);
   },
   wrench(ctx, k, fill, ink, accent) {
-    figure(ctx, k, fill, ink, { square: true, eye: '#6be07a' });
-    stick(ctx, k, 14, -4, 24, -30, haloPass ? INK : ink, 4.5);
-    path(ctx, [[18 * k, -34 * k], [22 * k, -44 * k], [26 * k, -38 * k], [30 * k, -44 * k], [33 * k, -33 * k], [25 * k, -28 * k]]);
-    finish(ctx, accent, ink, 2.5 * k);
+    // Hunched over, a big backpack on the back and a wrench in hand.
+    for (const s of [-1, 1]) {
+      path(ctx, [[s * 2 * k + 2 * k, 4 * k], [s * 8 * k + 2 * k, 4 * k], [s * 8 * k + 2 * k, 16 * k], [s * 2 * k + 2 * k, 16 * k]]);
+      finish(ctx, fill, ink, 2.5 * k);
+    }
+    path(ctx, [[-30 * k, -30 * k], [-8 * k, -34 * k], [-6 * k, 2 * k], [-28 * k, 4 * k]]);
+    finish(ctx, accent, ink, 3 * k);
+    stick(ctx, k, -24, -32, -28, -46, haloPass ? INK : ink, 2.5);
+    path(ctx, [[-12 * k, 8 * k], [-14 * k, -14 * k], [4 * k, -22 * k], [16 * k, -10 * k], [14 * k, 8 * k]]);
+    finish(ctx, fill, ink, 3 * k);
+    path(ctx, [[6 * k, -30 * k], [22 * k, -30 * k], [22 * k, -14 * k], [6 * k, -14 * k]]);
+    finish(ctx, fill, ink, 3 * k);
+    path(ctx, [[12 * k, -25 * k], [20 * k, -25 * k], [20 * k, -21 * k], [12 * k, -21 * k]]);
+    finish(ctx, '#6be07a', '#6be07a', 1);
+    stick(ctx, k, 16, 0, 30, -16, haloPass ? INK : ink, 4.5);
+    path(ctx, [[26 * k, -18 * k], [28 * k, -28 * k], [32 * k, -22 * k], [36 * k, -26 * k], [38 * k, -16 * k], [30 * k, -12 * k]]);
+    finish(ctx, '#d9dde6', ink, 2.5 * k);
   },
   overhead(ctx, k, fill, ink, accent) {
-    figure(ctx, k, fill, ink, { wide: 1.3, square: true });
-    stick(ctx, k, -10, -12, -8, -36, haloPass ? INK : ink, 3);
-    stick(ctx, k, 10, -12, 8, -36, haloPass ? INK : ink, 3);
-    circle(ctx, 0, -44 * k, 11 * k);
-    finish(ctx, '#3b3b4a', ink, 3 * k);
-    path(ctx, [[4 * k, -54 * k], [8 * k, -62 * k], [12 * k, -56 * k]]);
-    finish(ctx, accent, ink, 2 * k);
+    // A round walking bomb with a lit fuse.
+    for (const s of [-1, 1]) {
+      path(ctx, [[s * 4 * k, 6 * k], [s * 12 * k, 6 * k], [s * 14 * k, 16 * k], [s * 2 * k, 16 * k]]);
+      finish(ctx, fill, ink, 2.5 * k);
+    }
+    circle(ctx, 0, -12 * k, 21 * k);
+    finish(ctx, fill, ink, 3.5 * k);
+    path(ctx, [[-6 * k, -33 * k], [6 * k, -33 * k], [6 * k, -40 * k], [-6 * k, -40 * k]]);
+    finish(ctx, '#8a8f9c', ink, 2.5 * k);
+    ctx.beginPath();
+    ctx.moveTo(0, -40 * k);
+    ctx.quadraticCurveTo(4 * k, -52 * k, 14 * k, -50 * k);
+    ctx.lineWidth = 3 * k + haloPass;
+    ctx.strokeStyle = haloPass ? INK : ink;
+    ctx.stroke();
+    circle(ctx, 16 * k, -51 * k, 5 * k);
+    finish(ctx, '#ffd23a', ink, 2 * k);
+    for (const s of [-1, 1]) {
+      circle(ctx, s * 7 * k, -14 * k, 3.5 * k);
+      finish(ctx, accent, accent, 1);
+    }
+    ctx.beginPath();
+    ctx.arc(-8 * k, -20 * k, 11 * k, Math.PI * 1.1, Math.PI * 1.45);
+    ctx.lineWidth = 3 * k;
+    ctx.strokeStyle = haloPass ? INK : 'rgba(255,255,255,0.35)';
+    if (!haloPass) ctx.stroke();
   },
   tower(ctx, k, fill, ink, accent) {
+    // Tall body standing behind a big tower shield.
+    ctx.save();
+    ctx.translate(0, 16 * k);
+    ctx.scale(1, 1.18);
+    ctx.translate(0, -16 * k);
     figure(ctx, k, fill, ink, { square: true });
-    path(ctx, [[-30 * k, -30 * k], [-10 * k, -34 * k], [-10 * k, 16 * k], [-30 * k, 12 * k]]);
-    finish(ctx, accent, ink, 3 * k);
-    path(ctx, [[-22 * k, -22 * k], [-18 * k, -22 * k], [-18 * k, 4 * k], [-22 * k, 4 * k]]);
+    ctx.restore();
+    path(ctx, [[-20 * k, -26 * k], [20 * k, -26 * k], [22 * k, 14 * k], [0, 20 * k], [-22 * k, 14 * k]]);
+    finish(ctx, accent, ink, 3.5 * k);
+    path(ctx, [[-3 * k, -20 * k], [3 * k, -20 * k], [3 * k, 12 * k], [-3 * k, 12 * k]]);
     finish(ctx, '#ffffff', '#ffffff', 1);
+    for (const [rx, ry] of [[-14, -20], [14, -20], [-14, 8], [14, 8]]) {
+      circle(ctx, rx * k, ry * k, 2.2 * k);
+      finish(ctx, '#ffffff', '#ffffff', 1);
+    }
   },
   plume(ctx, k, fill, ink, accent) {
-    path(ctx, [[-14 * k, -12 * k], [14 * k, -12 * k], [22 * k, 14 * k], [-22 * k, 14 * k]]);
+    // Tall captain with a plumed helm, a cape and a banner on a pole.
+    stick(ctx, k, -24, 16, -24, -56, haloPass ? INK : ink, 3.5);
+    path(ctx, [[-24 * k, -56 * k], [-44 * k, -52 * k], [-38 * k, -44 * k], [-44 * k, -36 * k], [-24 * k, -38 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+    ctx.save();
+    ctx.translate(0, 16 * k);
+    ctx.scale(1, 1.15);
+    ctx.translate(0, -16 * k);
+    path(ctx, [[-14 * k, -12 * k], [14 * k, -12 * k], [20 * k, 14 * k], [-20 * k, 14 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
     figure(ctx, k, fill, ink, { wide: 1.1, square: true });
-    path(ctx, [[-2 * k, -32 * k], [6 * k, -52 * k], [20 * k, -54 * k], [12 * k, -44 * k], [6 * k, -32 * k]]);
+    ctx.restore();
+    path(ctx, [[-2 * k, -38 * k], [8 * k, -60 * k], [24 * k, -62 * k], [14 * k, -50 * k], [6 * k, -38 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
-    stick(ctx, k, 16, 2, 16, -24, haloPass ? INK : '#d9dde6', 3);
   },
   gear(ctx, k, fill, ink, accent) {
     figure(ctx, k, fill, ink, { wide: 1.4 });

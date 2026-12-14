@@ -107,12 +107,13 @@ export function drawRoster(ctx, campaign, x, y, w, highlight = -1) {
     const cx = x + i * (cw + 10);
     roundRect(ctx, cx, y, cw, 92, 10, i === highlight ? '#fff3b8' : '#ffffff', INK, 3);
     const narrow = cw < 170;
-    const tx = cx + (narrow ? 60 : 72);
-    drawUnitSilhouette(ctx, h.kind, 'ally', cx + (narrow ? 31 : 36), y + 58, narrow ? 52 : 60);
+    const tx = cx + (narrow ? 71 : 80);
+    // The hero's full figure (same sprite as on the board), feet near the card's bottom edge.
+    drawUnitSilhouette(ctx, h.kind, 'ally', cx + (narrow ? 33 : 40), y + 66, narrow ? 60 : 72, { noBase: true });
     text(ctx, h.name.toUpperCase(), tx, y + 28, 18, INK, 'left', 900);
     text(ctx, CLASSES[h.kind].name, tx, y + 48, 13, '#34506b', 'left', 800);
     const ups = Object.entries(h.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join(' ');
-    text(ctx, `LV ${h.level}${ups ? ` ${ups}` : ''}`, tx, y + 70, 13, ups ? '#1a5fd8' : '#8a99a8', 'left', 900);
+    text(ctx, `LV ${h.level}${ups ? ` ${ups}` : ''}`, tx, y + 70, 12, ups ? '#1a5fd8' : '#8a99a8', 'left', 900);
   });
 }
 
@@ -217,7 +218,7 @@ export function drawResultScreen(ctx, result, campaign, time = 0) {
       roundRect(ctx, cx, 396, 390, 112, 12, picked ? '#ffd23d' : '#f4f8fc', INK, picked ? 5 : 3);
       roundRect(ctx, cx + 12, 408, 30, 30, 6, INK, null);
       text(ctx, String(i + 1), cx + 27, 430, 18, '#ffffff', 'center', 900);
-      drawUnitSilhouette(ctx, hero.kind, 'ally', cx + 90, 466, 70);
+      drawUnitSilhouette(ctx, hero.kind, 'ally', cx + 92, 466, 90);
       text(ctx, up.label, cx + 150, 448, 34, INK, 'left', 900);
       text(ctx, `${hero.name} the ${CLASSES[hero.kind].name}`, cx + 150, 480, 17, '#34506b', 'left', 800);
     });
