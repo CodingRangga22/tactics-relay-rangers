@@ -203,11 +203,12 @@ export function drawRelayLinks(ctx, battle, positionOf, avoid = []) {
   });
   const bx0 = LAYOUT.boardX;
   const by0 = LAYOUT.boardY;
-  const crowded = (x, y) => x < bx0 || x > bx0 + 13 * T || y < by0 || y > by0 + 9 * T
-    || boxes.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+  const crowded = (x, y, m = 0) => x < bx0 || x > bx0 + 13 * T || y < by0 || y > by0 + 9 * T
+    || boxes.some(([x0, y0, x1, y1]) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m);
   // The pill's whole box (and an 8 px margin) must be clear of figures and HP bars.
   const inAvoid = (x, y, m = 0) => avoid.some((r) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m && y < r.y1 + m);
-  const pillCrowded = (x, y) => [-48, -24, 0, 24, 48].some((dx) => [-27, 0, 27].some((dy) => crowded(x + dx, y + dy) || inAvoid(x + dx, y + dy, 8)));
+  // The pill (about 70 x 22) with an 8 px margin all round must touch no figure, HP bar or floating label.
+  const pillCrowded = (x, y) => [-36, -18, 0, 18, 36].some((dx) => [-12, 0, 12].some((dy) => crowded(x + dx, y + dy, 8) || inAvoid(x + dx, y + dy, 8)));
   const along = (a, b, bow, t, skew = 0) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     let nx = (b[1] - a[1]) / len;
@@ -237,7 +238,7 @@ export function drawRelayLinks(ctx, battle, positionOf, avoid = []) {
     let best = null;
     // (A quadratic curve's midpoint sits half the bend depth from the straight line.)
     for (const size of [Math.min(46, 14 + d * 0.16), 70, 100, 140, 180, 220, 260, 300]) {
-      for (const [sign, skew] of [[1, 0], [-1, 0], [1, -70], [1, 70], [-1, -70], [-1, 70]]) {
+      for (const [sign, skew] of [[1, 0], [-1, 0], [1, -70], [1, 70], [-1, -70], [-1, 70], [1, -140], [1, 140], [-1, -140], [-1, 140]]) {
         const bow = size * sign;
         const mid = along(a, b, bow, 0.5, skew);
         const pts = samples(a, b, bow, skew);

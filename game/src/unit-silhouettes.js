@@ -23,7 +23,15 @@ function path(ctx, pts) {
 let haloPass = 0;
 let haloColor = INK;
 
+let shadePass = null;
+
 function finish(ctx, fill, stroke, width) {
+  if (shadePass) {
+    // Shading: a light left side and a darker right side over each filled part (no outline).
+    ctx.fillStyle = shadePass;
+    ctx.fill();
+    return;
+  }
   if (haloPass) {
     ctx.fillStyle = haloColor;
     ctx.fill();
@@ -85,9 +93,18 @@ function figure(ctx, k, fill, ink, opts = {}) {
     circle(ctx, 0, -23 * k, 9 * k);
     finish(ctx, fill, ink, 3 * k);
   }
+  if (!haloPass && !shadePass) {
+    // A small highlight on the head's lit (top-left) side.
+    ctx.beginPath();
+    ctx.arc(0, -23 * k, 5.5 * k, Math.PI * 1.1, Math.PI * 1.45);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.8 * k;
+    ctx.stroke();
+  }
 }
 
 function stick(ctx, k, x1, y1, x2, y2, ink, wdt = 3.5) {
+  if (shadePass) return;
   ctx.beginPath();
   ctx.moveTo(x1 * k, y1 * k);
   ctx.lineTo(x2 * k, y2 * k);
@@ -340,6 +357,17 @@ export const SHAPE_OF = {
  * Draw a unit silhouette centred on (x, y) at `size` px (a tile). Rangers: cream body, navy outline, round base;
  * Raiders: charcoal body, red outline, spiked base. `opts.faded` greys out a spent unit; `opts.noBase` skips the base.
  */
+/** The head highlight, redrawn over the shading for figures with a round head. */
+function highlightPass(ctx, kind, k) {
+  const round = ['shield', 'bow', 'cross', 'blade', 'bomb', 'staff', 'dagger', 'flag', 'gear'];
+  if (!round.includes(SHAPE_OF[kind])) return;
+  ctx.beginPath();
+  ctx.arc(0, -23 * k, 5.5 * k, Math.PI * 1.1, Math.PI * 1.45);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 1.8 * k;
+  ctx.stroke();
+}
+
 export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   const k = (size / 64) * (opts.scale ?? 1);
   ctx.save();
@@ -365,5 +393,16 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   shape(ctx, k, fill, ink, accent);
   haloPass = 0;
   shape(ctx, k, fill, ink, accent);
+  // Simple shading in the light from the top-left: lit left side, shaded right side.
+  const shade = ctx.createLinearGradient(-22 * k, -30 * k, 24 * k, 10 * k);
+  shade.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+  shade.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+  shade.addColorStop(0.6, 'rgba(20, 20, 50, 0)');
+  shade.addColorStop(1, 'rgba(20, 20, 50, 0.22)');
+  shadePass = shade;
+  shape(ctx, k, fill, ink, accent);
+  shadePass = null;
+  // Redraw the outlines' head highlight on top of the shading.
+  if (!opts.noBase) highlightPass(ctx, kind, k);
   ctx.restore();
 }

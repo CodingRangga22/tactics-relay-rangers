@@ -139,10 +139,10 @@ export function drawChainBox(ctx, battle, pulse = 0) {
   if (to) {
     text(ctx, `${to.name.toUpperCase()} GETS`, x + w - 14, y + 21, 15, INK, 'right', 900);
     roundRect(ctx, x + bw + 22, y + 28, w - bw - 34, 36, 18, '#ffd23d', INK, 3);
-    text(ctx, `${relayLabel(relay)}${boosted ? ' BOOSTED' : ''}`, x + bw + 22 + (w - bw - 34) / 2, y + 53, 19, INK, 'center', 900);
+    text(ctx, `${relayLabel(relay)}${boosted ? ' BOOSTED' : ''}`, x + bw + 22 + (w - bw - 34) / 2, y + 53, 19, INK, 'center', 900, w - bw - 46);
   } else {
-    text(ctx, 'act to start a chain', x + bw + 26, y + 42, 15, '#34506b', 'left', 800);
-    text(ctx, `chain ${CHAIN_BOOST_AT}+ boosts the bonus`, x + bw + 26, y + 62, 15, '#34506b', 'left', 800);
+    text(ctx, 'act to start a chain', x + bw + 24, y + 42, 14, '#34506b', 'left', 800, w - bw - 34);
+    text(ctx, `chain ${CHAIN_BOOST_AT}+ boosts the bonus`, x + bw + 24, y + 62, 14, '#34506b', 'left', 800, w - bw - 34);
   }
 }
 
@@ -158,24 +158,24 @@ export function drawForecastCard(ctx, f, title, nextIn = null) {
   roundRect(ctx, x + 2, y + 2, w - 4, 28, 10, '#ffd23d', null);
   text(ctx, fitText(ctx, `FORECAST · ${title}`, w - 24, 16, 900), x + 12, y + 22, 16, INK, 'left', 900);
   const hitColor = f.hit >= 70 ? '#14804a' : f.hit >= 45 ? '#b86e00' : '#c8321f';
-  text(ctx, `HIT ${f.hit}%`, x + 12, y + 64, 32, hitColor, 'left', 900);
-  ctx.font = `900 32px ${FONT}`;
+  text(ctx, `HIT ${f.hit}%`, x + 10, y + 62, 28, hitColor, 'left', 900);
+  ctx.font = `900 28px ${FONT}`;
   const hw = ctx.measureText(`HIT ${f.hit}%`).width;
-  text(ctx, `DMG ${f.dmg}`, x + 28 + hw, y + 64, 32, INK, 'left', 900);
+  text(ctx, `DMG ${f.dmg}`, x + 22 + hw, y + 62, 28, INK, 'left', 900);
   const lethal = f.dmg >= f.targetHp ? 'KILL' : f.critDmg >= f.targetHp ? 'LETHAL ON CRIT' : null;
   if (lethal) {
     ctx.font = `900 16px ${FONT}`;
     const lw = ctx.measureText(lethal).width + 18;
-    roundRect(ctx, x + w - lw - 10, y + 40, lw, 28, 14, '#e8432e', INK, 3);
-    text(ctx, lethal, x + w - 10 - lw / 2, y + 60, 16, '#ffffff', 'center', 900);
+    roundRect(ctx, x + w - lw - 8, y + 38, lw, 28, 14, '#e8432e', INK, 3);
+    text(ctx, lethal, x + w - 8 - lw / 2, y + 58, 16, '#ffffff', 'center', 900);
   }
   const cover = f.reasons.some((r) => /cover|guarded/.test(r.label)) ? [] : ['-0 cover'];
   const hitItems = [`base ${f.base}`, ...f.reasons.map((r) => `${r.value > 0 ? '+' : ''}${r.value} ${r.label}`), ...cover];
-  text(ctx, fitText(ctx, `hit: ${hitItems.join(' / ')}`, w - 24, 15, 800), x + 12, y + 88, 15, '#34506b', 'left', 800);
+  text(ctx, fitText(ctx, `hit: ${hitItems.join(' / ')}`, w - 20, 14, 800), x + 10, y + 84, 14, '#34506b', 'left', 800);
   const dmgItems = [`${f.baseDmg}`, ...(f.relayDmg ? [`+${f.relayDmg} relay`] : []), ...(f.height ? ['+1 height'] : [])];
-  text(ctx, fitText(ctx, `dmg: ${dmgItems.join(' ')} = ${f.dmg} · crit ${f.critDmg} @${f.crit}%`, w - 24, 15, 800), x + 12, y + 110, 15, '#34506b', 'left', 800);
-  text(ctx, f.counter ? `Counter: ${f.counter.dmg} at ${f.counter.hit}%` : 'Counter: none', x + 12, y + 140, 17, f.counter ? '#c8321f' : '#14804a', 'left', 900);
-  if (nextIn !== null) text(ctx, `Next turn: acts ${nextIn} later`, x + w - 12, y + 140, 15, INK, 'right', 800);
+  text(ctx, fitText(ctx, `dmg: ${dmgItems.join(' ')} = ${f.dmg}`, w - 20, 14, 800), x + 10, y + 103, 14, '#34506b', 'left', 800);
+  text(ctx, fitText(ctx, `crit ${f.critDmg} @${f.crit}%${nextIn !== null ? ` · next turn: acts ${nextIn} later` : ''}`, w - 20, 14, 800), x + 10, y + 122, 14, '#34506b', 'left', 800);
+  text(ctx, f.counter ? `Counter: ${f.counter.dmg} at ${f.counter.hit}%` : 'Counter: none', x + 10, y + 146, 17, f.counter ? '#c8321f' : '#14804a', 'left', 900);
 }
 
 /**
@@ -252,21 +252,25 @@ export function drawUnitCard(ctx, battle, unit, bonus, heldRelay) {
   roundRect(ctx, x + 12, y + 12, 86, 104, 10, enemy ? '#ffe1da' : '#e3efff', enemy ? ENEMY_RING : ALLY_RING, 3);
   drawUnitSilhouette(ctx, unit.kind, unit.team, x + 55, y + 70, 78);
   const cls = CLASSES[unit.kind] ?? ENEMY_KINDS[unit.kind];
-  text(ctx, unit.name.toUpperCase(), x + 110, y + 36, 24, INK, 'left', 900, 270);
-  text(ctx, enemy ? `RAIDER · ${cls.name}` : `RANGER · ${cls.name} (${cls.role})`, x + 110, y + 56, 14, '#34506b', 'left', 800, 270);
-  const bw = 262;
-  roundRect(ctx, x + 110, y + 66, bw, 20, 6, '#ffffff', INK, 2.5);
+  const cw = LAYOUT.panelW - 120;
+  text(ctx, unit.name.toUpperCase(), x + 108, y + 34, 24, INK, 'left', 900, cw);
+  text(ctx, enemy ? `RAIDER · ${cls.name}` : `RANGER · ${cls.name} (${cls.role})`, x + 108, y + 54, 14, '#34506b', 'left', 800, cw);
+  const bw = cw;
+  roundRect(ctx, x + 108, y + 62, bw, 20, 6, '#ffffff', INK, 2.5);
   ctx.fillStyle = enemy ? '#ff4b3a' : '#2fd06e';
-  ctx.fillRect(x + 112, y + 68, ((bw - 4) * unit.hp) / unit.maxHp, 16);
-  text(ctx, `${unit.hp} / ${unit.maxHp} HP`, x + 110 + bw / 2, y + 82, 15, INK, 'center', 900);
+  ctx.fillRect(x + 110, y + 64, ((bw - 4) * unit.hp) / unit.maxHp, 16);
+  text(ctx, `${unit.hp} / ${unit.maxHp} HP`, x + 108 + bw / 2, y + 78, 15, INK, 'center', 900);
   const range = enemy ? cls.range : null;
   const stats = enemy
     ? `MOV ${unit.mov} · RNG ${range[0]}-${range[1]} · ATK ${unit.atk} · DEF ${unit.def}`
     : `MOV ${unit.mov}${bonus?.move ? `+${bonus.move}` : ''} · ATK ${unit.atk}${bonus?.dmg ? `+${bonus.dmg}` : ''} · DEF ${unit.def} · ACC ${unit.acc}`;
-  text(ctx, stats, x + 110, y + 106, 14, INK, 'left', 800, 270);
+  // Two short stat lines (the panel is slim): move and attack, then the rest.
+  const parts = stats.split(' · ');
+  text(ctx, parts.slice(0, 2).join(' · '), x + 108, y + 100, 14, INK, 'left', 800, cw);
+  text(ctx, parts.slice(2).join(' · '), x + 108, y + 118, 14, INK, 'left', 800, cw);
   if (heldRelay) {
-    roundRect(ctx, x + 236, y + 6, 142, 24, 12, '#ffd23d', INK, 2.5);
-    text(ctx, `HOLDS ${relayLabel(heldRelay)}`, x + 307, y + 23, 13, INK, 'center', 900);
+    roundRect(ctx, x + 108, y + 126, 136, 22, 11, '#ffd23d', INK, 2.5);
+    text(ctx, `HOLDS ${relayLabel(heldRelay)}`, x + 176, y + 142, 13, INK, 'center', 900, 126);
   }
 }
 
@@ -288,11 +292,11 @@ export function drawAbilityList(ctx, unit, selectedId, cooldowns) {
     roundRect(ctx, x + 14, ry + 7, 28, 28, 6, INK, null);
     text(ctx, String(i + 1), x + 28, ry + 28, 18, '#ffffff', 'center', 900);
     text(ctx, a.name, x + 52, ry + 20, 18, cd ? '#8a99a8' : INK, 'left', 900);
-    text(ctx, cd ? `ready in ${cd}` : a.desc, x + 52, ry + 37, 13, '#34506b', 'left', 700, 220);
+    text(ctx, cd ? `ready in ${cd}` : a.desc, x + 52, ry + 37, 13, '#34506b', 'left', 700, LAYOUT.panelW - 66);
     const relay = RELAY_KINDS[relayKindOfAbility(a)];
     if (relay) {
-      roundRect(ctx, x + LAYOUT.panelW - 104, ry + 9, 88, 24, 12, '#ffd23d', INK, 2);
-      text(ctx, `> ${relay.label}`, x + LAYOUT.panelW - 60, ry + 26, 13, INK, 'center', 900);
+      roundRect(ctx, x + LAYOUT.panelW - 100, ry + 5, 86, 20, 10, '#ffd23d', INK, 2);
+      text(ctx, `> ${relay.label}`, x + LAYOUT.panelW - 57, ry + 20, 12, INK, 'center', 900, 80);
     }
   });
 }
@@ -348,8 +352,10 @@ export function drawTerrainLegend(ctx, drawTile) {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.strokeRect(x + 12, ry, 28, 28);
-    text(ctx, t.name.toUpperCase(), x + 50, ry + 20, 17, INK, 'left', 900);
-    text(ctx, t.note, x + 150, ry + 20, 14, '#34506b', 'left', 700, LAYOUT.panelW - 160);
+    text(ctx, t.name.toUpperCase(), x + 47, ry + 20, 14, INK, 'left', 900, 76);
+    // The note sits right of the name, on two short lines when it is long.
+    const lines = wrapText(ctx, t.note, LAYOUT.panelW - 138, 13, 700).slice(0, 2);
+    lines.forEach((line, j) => text(ctx, line, x + 128, ry + (lines.length > 1 ? 12 + j * 14 : 20), 13, '#34506b', 'left', 700, LAYOUT.panelW - 136));
   });
 }
 

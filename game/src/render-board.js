@@ -2,7 +2,7 @@
 import { tileAt } from './grid.js';
 import { ACCENTS, INK, drawUnitSilhouette } from './unit-silhouettes.js';
 
-export const LAYOUT = { W: 1280, H: 800, tile: 66, boardX: 14, boardY: 134, panelX: 886, panelW: 380 };
+export const LAYOUT = { W: 1280, H: 800, tile: 67, boardX: 44, boardY: 131, panelX: 966, panelW: 304 };
 export const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
 /** Diorama height per terrain, in pixels a tile's top is raised: hills one level, rock cliffs two, shallows sunk. */
@@ -31,6 +31,22 @@ export function screenToTile(battle, px, py) {
   if (y + 1 < battle.grid.h && py >= tileToScreen(x, y + 1)[1]) y += 1;
   if (x < 0 || y < 0 || x >= battle.grid.w || y >= battle.grid.h) return null;
   return [x, y];
+}
+
+/** A soft contact shadow (light comes from the top-left, so it leans a little right). */
+function softShadow(ctx, x, y, rx, ry) {
+  const g = ctx.createRadialGradient(x + 4, y, 1, x + 4, y, rx);
+  g.addColorStop(0, 'rgba(20, 40, 30, 0.32)');
+  g.addColorStop(1, 'rgba(20, 40, 30, 0)');
+  ctx.save();
+  ctx.translate(x + 4, y);
+  ctx.scale(1, ry / rx);
+  ctx.translate(-(x + 4), -y);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x + 4, y, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function hash(x, y, s = 0) {
@@ -67,7 +83,32 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
   ctx.fillStyle = GRASS[(gx + gy) % 2];
   ctx.fillRect(px, py, T, T);
   const r = hash(gx, gy);
+  // Painted ground: a per-tile tone shift, soft speckle noise and a slightly darker lower edge.
+  ctx.fillStyle = r > 0.5 ? `rgba(255, 245, 190, ${(r - 0.5) * 0.22})` : `rgba(40, 110, 40, ${(0.5 - r) * 0.16})`;
+  ctx.fillRect(px, py, T, T);
+  for (let i = 0; i < 14; i += 1) {
+    const nx = hash(gx, gy, 20 + i);
+    const ny = hash(gx, gy, 40 + i);
+    ctx.fillStyle = i % 2 ? 'rgba(255, 255, 220, 0.16)' : 'rgba(30, 90, 30, 0.12)';
+    ctx.fillRect(px + nx * 60, py + ny * 60, 3, 3);
+  }
+  ctx.fillStyle = 'rgba(40, 100, 40, 0.12)';
+  ctx.fillRect(px, py + T - 5, T, 5);
+  ctx.fillRect(px + T - 4, py, 4, T - 5);
   if (id === 'grass') {
+    if (r > 0.78) {
+      // A few tiny flowers, scattered by the seed.
+      for (let i = 0; i < 3; i += 1) {
+        const fx = px + 12 + hash(gx, gy, 60 + i) * 40;
+        const fy = py + 12 + hash(gx, gy, 70 + i) * 40;
+        ctx.fillStyle = i === 1 ? '#fff6a8' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f2b13a';
+        ctx.fillRect(fx - 0.8, fy - 0.8, 1.6, 1.6);
+      }
+    }
     ctx.strokeStyle = '#6fbf55';
     ctx.lineWidth = 2;
     for (let i = 0; i < 3; i += 1) {
@@ -83,6 +124,7 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
   } else if (id === 'wall') {
     ctx.fillStyle = '#7fd06a';
     ctx.fillRect(px, py, T, T);
+    softShadow(ctx, px + 36, py + T - 6, 28, 7);
     ctx.beginPath();
     ctx.moveTo(px + 6, py + T - 6);
     ctx.lineTo(px + 10, py + 18);
@@ -104,14 +146,18 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
     ctx.lineWidth = 3;
     ctx.stroke();
   } else if (id === 'cover') {
+    softShadow(ctx, px + 34, py + 54, 26, 8);
     for (const [ox, oy, rr] of [[18, 40, 14], [44, 40, 14], [31, 26, 16]]) blob(ctx, px + ox, py + oy, rr, '#3f9e4d', INK, 2.5);
     blob(ctx, px + 27, py + 22, 5, '#6cc46f');
     blob(ctx, px + 40 + r * 4, py + 36, 3, '#ff6b8a');
   } else if (id === 'high') {
     // A raised earthy plateau: warm ochre top, a thin grass rim, a "^" marker; its height is the block's front face.
-    ctx.fillStyle = '#e4b45e';
+    const hg = ctx.createLinearGradient(px, py, px + T, py + T);
+    hg.addColorStop(0, '#f7d38a');
+    hg.addColorStop(1, '#d9a04e');
+    ctx.fillStyle = hg;
     ctx.fillRect(px, py, T, T);
-    ctx.fillStyle = '#efc878';
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.12)';
     ctx.fillRect(px + 6, py + 10, T - 12, T - 18);
     ctx.fillStyle = '#6cbf4a';
     ctx.fillRect(px, py, T, 5);
@@ -127,8 +173,21 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
     ctx.lineJoin = 'round';
     ctx.stroke();
   } else if (id === 'water') {
-    ctx.fillStyle = '#5cc2f2';
+    const wg = ctx.createLinearGradient(px, py, px, py + T);
+    wg.addColorStop(0, '#79d2f7');
+    wg.addColorStop(1, '#4ab3ea');
+    ctx.fillStyle = wg;
     ctx.fillRect(px, py, T, T);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 2; i += 1) {
+      const sx = px + 8 + hash(gx, gy, 80 + i) * 36;
+      const sy = py + 8 + hash(gx, gy, 90 + i) * 48;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 12, sy - 2);
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#e6f8ff';
     ctx.lineWidth = 2.5;
     for (let i = 0; i < 3; i += 1) {
@@ -377,6 +436,18 @@ function drawDiorama(ctx, g, time) {
       }
     }
   }
+  // Warm late-afternoon light from the top-left, and a gentle vignette on the board's edges.
+  const light = ctx.createLinearGradient(bx, by, bx + w, by + h);
+  light.addColorStop(0, 'rgba(255, 214, 140, 0.16)');
+  light.addColorStop(0.55, 'rgba(255, 214, 140, 0)');
+  light.addColorStop(1, 'rgba(70, 50, 110, 0.10)');
+  ctx.fillStyle = light;
+  ctx.fillRect(bx, by - 30, w, h + 30);
+  const vig = ctx.createRadialGradient(bx + w / 2, by + h / 2, h * 0.45, bx + w / 2, by + h / 2, w * 0.62);
+  vig.addColorStop(0, 'rgba(40, 30, 60, 0)');
+  vig.addColorStop(1, 'rgba(40, 30, 60, 0.16)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(bx, by - 30, w, h + 30);
 }
 
 /** Shallows spilling over the slab's front edge. */
@@ -434,6 +505,7 @@ export function drawUnit(ctx, unit, opts = {}) {
   const k = unit.boss ? UNIT_SCALE.boss : UNIT_SCALE.normal;
   const cx = px + T / 2;
   const cy = py + T * FEET_AT - 16 * k;
+  softShadow(ctx, cx + 3, cy + 19 * k, 36 * k, 13 * k);
   if (opts.active) {
     ctx.beginPath();
     ctx.ellipse(cx, cy + 18 * k, 31 * k, 13 * k, 0, 0, Math.PI * 2);
