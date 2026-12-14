@@ -124,7 +124,9 @@ export function drawIntentMarkers(ctx, battle, intents) {
     if (intent.type === 'attack' || intent.type === 'heal') {
       const [tx, ty] = intent.tiles[0];
       const [px, py] = tileToScreen(tx, ty);
+      const adjacent = Math.abs(tx - enemy.x) + Math.abs(ty - enemy.y) <= 3;
       ctx.save();
+      if (adjacent) ctx.globalAlpha = 0;
       ctx.strokeStyle = intent.type === 'heal' ? 'rgba(47,190,100,0.75)' : 'rgba(232,67,46,0.8)';
       ctx.lineWidth = 3;
       ctx.setLineDash([7, 7]);

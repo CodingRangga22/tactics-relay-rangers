@@ -2,17 +2,34 @@
 import { tileAt } from './grid.js';
 import { ACCENTS, INK, drawUnitSilhouette } from './unit-silhouettes.js';
 
-export const LAYOUT = { W: 1280, H: 800, tile: 64, boardX: 20, boardY: 152, panelX: 872, panelW: 388 };
+export const LAYOUT = { W: 1280, H: 800, tile: 66, boardX: 14, boardY: 134, panelX: 886, panelW: 380 };
 export const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
+/** Diorama height per terrain, in pixels a tile's top is raised: hills one level, rock cliffs two, shallows sunk. */
+const LIFT = { high: 12, wall: 22, water: -6 };
+let liftGrid = null;
+
+/** The grid whose heights tileToScreen follows (set by drawBoard each frame; drawing only, rules never see it). */
+export function setLiftGrid(grid) {
+  liftGrid = grid;
+}
+
+export function tileLift(x, y) {
+  return liftGrid ? LIFT[tileAt(liftGrid, x, y)] ?? 0 : 0;
+}
+
+/** Top-left of a tile's top face on screen (raised or sunk by its height). */
 export function tileToScreen(x, y) {
-  return [LAYOUT.boardX + x * LAYOUT.tile, LAYOUT.boardY + y * LAYOUT.tile];
+  return [LAYOUT.boardX + x * LAYOUT.tile, LAYOUT.boardY + y * LAYOUT.tile - tileLift(x, y)];
 }
 
 export function screenToTile(battle, px, py) {
   const x = Math.floor((px - LAYOUT.boardX) / LAYOUT.tile);
-  const y = Math.floor((py - LAYOUT.boardY) / LAYOUT.tile);
-  if (!battle || x < 0 || y < 0 || x >= battle.grid.w || y >= battle.grid.h) return null;
+  let y = Math.floor((py - LAYOUT.boardY) / LAYOUT.tile);
+  if (!battle) return null;
+  // A raised tile's top reaches into the row above: prefer it when the pointer is on that top.
+  if (y + 1 < battle.grid.h && py >= tileToScreen(x, y + 1)[1]) y += 1;
+  if (x < 0 || y < 0 || x >= battle.grid.w || y >= battle.grid.h) return null;
   return [x, y];
 }
 
@@ -36,9 +53,17 @@ function blob(ctx, x, y, r, fill, stroke, lw = 2.5) {
 
 const GRASS = ['#9fe27e', '#95da74'];
 
-/** Paint one tile's terrain at screen (px, py). */
+/** Paint one tile's terrain at screen (px, py), at the board's tile size (the art is drawn on a 64 px grid). */
 export function drawTerrainTile(ctx, id, gx, gy, px, py, time = 0) {
-  const T = LAYOUT.tile;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.scale(LAYOUT.tile / 64, LAYOUT.tile / 64);
+  paintTile(ctx, id, gx, gy, 0, 0, time);
+  ctx.restore();
+}
+
+function paintTile(ctx, id, gx, gy, px, py, time) {
+  const T = 64;
   ctx.fillStyle = GRASS[(gx + gy) % 2];
   ctx.fillRect(px, py, T, T);
   const r = hash(gx, gy);
@@ -208,12 +233,8 @@ export function drawTerrainTile(ctx, id, gx, gy, px, py, time = 0) {
 export function drawBoard(ctx, battle, time = 0) {
   const { tile: T } = LAYOUT;
   const g = battle.grid;
-  for (let y = 0; y < g.h; y += 1) {
-    for (let x = 0; x < g.w; x += 1) {
-      const [px, py] = tileToScreen(x, y);
-      drawTerrainTile(ctx, tileAt(g, x, y), x, y, px, py, time);
-    }
-  }
+  setLiftGrid(g);
+  drawDiorama(ctx, g, time);
   const zone = battle.mission.objective.zone;
   if (zone) {
     for (const [x, y] of zone) {
@@ -226,8 +247,6 @@ export function drawBoard(ctx, battle, time = 0) {
       ctx.strokeRect(px + 3, py + 3, T - 6, T - 6);
       ctx.setLineDash([]);
     }
-    const [zx, zy] = tileToScreen(zone[0][0], zone[0][1]);
-    drawWindmill(ctx, zx + T, zy + T);
   }
   const route = battle.mission.objective.route;
   if (route) {
@@ -260,51 +279,129 @@ export function drawBoard(ctx, battle, time = 0) {
     ctx.textAlign = 'center';
     ctx.fillText('EXIT', px + T / 2, py + T / 2 + 6);
   }
-  ctx.strokeStyle = 'rgba(27,42,58,0.16)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x <= g.w; x += 1) {
-    ctx.moveTo(LAYOUT.boardX + x * T + 0.5, LAYOUT.boardY);
-    ctx.lineTo(LAYOUT.boardX + x * T + 0.5, LAYOUT.boardY + g.h * T);
-  }
-  for (let y = 0; y <= g.h; y += 1) {
-    ctx.moveTo(LAYOUT.boardX, LAYOUT.boardY + y * T + 0.5);
-    ctx.lineTo(LAYOUT.boardX + g.w * T, LAYOUT.boardY + y * T + 0.5);
-  }
-  ctx.stroke();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(LAYOUT.boardX - 2, LAYOUT.boardY - 2, g.w * T + 4, g.h * T + 4);
 }
 
-function drawWindmill(ctx, cx, cy) {
-  ctx.save();
-  ctx.globalAlpha = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(cx - 14, cy + 22);
-  ctx.lineTo(cx - 9, cy - 16);
-  ctx.lineTo(cx + 9, cy - 16);
-  ctx.lineTo(cx + 14, cy + 22);
-  ctx.closePath();
-  ctx.fillStyle = '#fff3d6';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  for (let i = 0; i < 4; i += 1) {
-    const a = i * (Math.PI / 2) + 0.4;
+/** Behind the diorama: a bright sky gradient, soft clouds and two bands of distant hills. */
+export function drawBackdrop(ctx) {
+  const sky = ctx.createLinearGradient(0, 0, 0, LAYOUT.H);
+  sky.addColorStop(0, '#8fd3ff');
+  sky.addColorStop(0.55, '#d8f1ff');
+  sky.addColorStop(1, '#f3fbff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [cx, cy, r] of [[180, 150, 26], [215, 142, 32], [250, 152, 24], [620, 126, 22], [650, 118, 28], [684, 128, 20]]) blob(ctx, cx, cy, r);
+  for (const [color, base, amp, step] of [['#b9e3c6', 560, 90, 170], ['#94d4a6', 660, 70, 120]]) {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(cx, cy - 14);
-    ctx.lineTo(cx + Math.cos(a) * 30, cy - 14 + Math.sin(a) * 30);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ff5d8f';
+    ctx.moveTo(0, LAYOUT.H);
+    for (let x = 0; x <= LAYOUT.W; x += step / 4) ctx.lineTo(x, base - Math.abs(Math.sin(x / step)) * amp);
+    ctx.lineTo(LAYOUT.W, LAYOUT.H);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+const SIDE = { high: ['#c99a3e', '#a87a26'], wall: ['#7b8597', '#5d6677'], grass: ['#7cc25d', '#5fa344'] };
+
+/**
+ * The board as a diorama: a raised slab under the grid, every tile a block with a visible front face, hills one
+ * level up, rock cliffs two (taller, darker side, soft shadow), shallows sunk with a bright rim and waterfalls
+ * where they spill over the front edge. Rows are painted back to front so nearer blocks overlap farther ones.
+ */
+function drawDiorama(ctx, g, time) {
+  const T = LAYOUT.tile;
+  const bx = LAYOUT.boardX;
+  const by = LAYOUT.boardY;
+  const w = g.w * T;
+  const h = g.h * T;
+  // Soft drop shadow and the slab's front face (the relay plan ribbon sits on it).
+  ctx.fillStyle = 'rgba(40, 70, 110, 0.18)';
+  ctx.beginPath();
+  ctx.ellipse(bx + w / 2, by + h + 40, w / 2 + 20, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const slab = ctx.createLinearGradient(0, by + h, 0, by + h + 30);
+  slab.addColorStop(0, '#8a5a32');
+  slab.addColorStop(1, '#6b4222');
+  ctx.fillStyle = slab;
+  ctx.fillRect(bx - 2, by + h, w + 4, 30);
+  ctx.fillStyle = '#5fa344';
+  ctx.fillRect(bx - 2, by + h, w + 4, 6);
+  for (let i = 0; i < 26; i += 1) {
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(bx + hash(i, 1) * w, by + h + 10 + hash(i, 2) * 16, 10, 3);
+  }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(bx - 2, by - 2, w + 4, h + 32);
+  for (let y = 0; y < g.h; y += 1) {
+    // Pass 1: flat and sunk tiles of this row; pass 2: raised blocks (with their faces and shadows) on top.
+    for (const raised of [false, true]) {
+      for (let x = 0; x < g.w; x += 1) {
+        const id = tileAt(g, x, y);
+        const lift = LIFT[id] ?? 0;
+        if ((lift > 0) !== raised) continue;
+        const [px, py] = tileToScreen(x, y);
+        if (lift < 0) {
+          ctx.fillStyle = '#4a9a3c';
+          ctx.fillRect(px, py + lift, T, -lift);
+        }
+        drawTerrainTile(ctx, id, x, y, px, py, time);
+        if (lift > 0) {
+          const [face, edge] = SIDE[id] ?? SIDE.grass;
+          ctx.fillStyle = face;
+          ctx.fillRect(px, py + T, T, lift);
+          ctx.fillStyle = edge;
+          ctx.fillRect(px, py + T + lift - 3, T, 3);
+          ctx.strokeStyle = 'rgba(27,42,58,0.55)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 1, py + 1, T - 2, T + lift - 2);
+        } else if (lift < 0) {
+          ctx.strokeStyle = '#c8f2ff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(px, py + 1.5);
+          ctx.lineTo(px + T, py + 1.5);
+          ctx.stroke();
+          if (y === g.h - 1) drawWaterfall(ctx, px, by + h, time);
+        } else {
+          ctx.strokeStyle = 'rgba(27,42,58,0.14)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+        }
+      }
+      if (!raised && y > 0) {
+        // Soft shadows cast by the raised blocks of the row behind onto this row.
+        for (let x = 0; x < g.w; x += 1) {
+          const lift = LIFT[tileAt(g, x, y - 1)] ?? 0;
+          if (lift <= 0) continue;
+          ctx.fillStyle = 'rgba(27, 42, 58, 0.2)';
+          ctx.fillRect(bx + x * T + 4, by + y * T, T, lift * 0.7 + 4);
+        }
+      }
+    }
+  }
+}
+
+/** Shallows spilling over the slab's front edge. */
+function drawWaterfall(ctx, px, top, time) {
+  const T = LAYOUT.tile;
+  ctx.fillStyle = '#5cc2f2';
+  ctx.fillRect(px + 6, top, T - 12, 30);
+  ctx.strokeStyle = '#e6f8ff';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 4; i += 1) {
+    const x = px + 12 + i * 13;
+    const off = (time * 40 + i * 7) % 12;
+    ctx.beginPath();
+    ctx.moveTo(x, top + off);
+    ctx.lineTo(x, top + off + 12);
     ctx.stroke();
   }
-  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let i = 0; i < 4; i += 1) blob(ctx, px + 10 + i * 15, top + 30, 5);
 }
+
 
 /** The hold zone's outline and label, drawn above the range overlays so it always reads. */
 export function drawZoneOutline(ctx, battle) {
@@ -331,42 +428,109 @@ export function drawZoneOutline(ctx, battle) {
 export function drawUnit(ctx, unit, opts = {}) {
   const T = LAYOUT.tile;
   const [px, py] = opts.pos ?? tileToScreen(unit.x, unit.y);
+  const size = 64 * (unit.boss ? 1.02 : 0.86);
+  const k = size / 64;
   const cx = px + T / 2;
-  const cy = py + T / 2 + 6;
+  const cy = py + T - 4 - 27.5 * k;
   if (opts.active) {
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 10, 30, 13, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 220, 60, 0.85)';
+    ctx.ellipse(cx, cy + 18 * k, 31, 13, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 220, 60, 0.9)';
     ctx.fill();
   }
-  drawUnitSilhouette(ctx, unit.kind, unit.team, cx, cy - (opts.lift ?? 0), T * (unit.boss ? 1.05 : 0.88), { faded: opts.faded });
-  // HP bar: a wide, high-contrast bar along the tile's foot.
-  const bw = 56;
-  const bx = cx - bw / 2;
-  const by = py + T - 11;
+  drawUnitSilhouette(ctx, unit.kind, unit.team, cx, cy - (opts.lift ?? 0), size, { faded: opts.faded });
+  // HP bar with the number, above the head.
+  const bw = 46;
+  const bx = cx - bw / 2 + 8;
+  const by = py - 7;
   ctx.fillStyle = INK;
-  ctx.fillRect(bx - 3, by - 3, bw + 6, 13);
+  ctx.fillRect(bx - 3, by - 3, bw + 6, 14);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(bx, by, bw, 7);
+  ctx.fillRect(bx, by, bw, 8);
   ctx.fillStyle = unit.team === 'enemy' ? '#ff4b3a' : unit.hp / unit.maxHp > 0.35 ? '#2fd06e' : '#ffb020';
-  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 7);
-  if (unit.status.cover) drawBadge(ctx, px + 6, py + 4, '#2a6df4', 'shield');
-  if (unit.status.pinned) drawBadge(ctx, px + T - 20, py + 4, '#9b6bff', 'pin');
-  if (unit.status.marked) drawBadge(ctx, px + T - 20, py + 20, '#ff3d7a', 'mark');
+  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 8);
+  ctx.beginPath();
+  ctx.arc(bx - 10, by + 4, 12, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.font = `900 ${unit.hp >= 10 ? 13 : 14}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(String(unit.hp), bx - 10, by + 9);
+  statusesOf(unit).forEach((id, i) => drawStatusIcon(ctx, px + 3, py + 10 + i * 17, id));
 }
 
-function drawBadge(ctx, x, y, color, icon) {
+/** The status effects a unit carries now, in a fixed order (burn, chill, pinned, guarded, marked, shaken). */
+export function statusesOf(unit) {
+  const s = unit.status;
+  const out = [];
+  if (s.burn) out.push('burn');
+  if (s.chill) out.push('chill');
+  if (s.pinned) out.push('pinned');
+  if (s.cover) out.push('guarded');
+  if (s.marked) out.push('marked');
+  if (s.shaken) out.push('shaken');
+  return out;
+}
+
+const STATUS_COLORS = { burn: '#ff6a2b', chill: '#36c5f0', pinned: '#9b6bff', guarded: '#2a6df4', marked: '#ff3d7a', shaken: '#f2b705' };
+
+/** One small round status icon with its own pictogram. */
+export function drawStatusIcon(ctx, x, y, id, r = 8) {
+  ctx.save();
+  ctx.translate(x + r, y + r);
   ctx.beginPath();
-  ctx.arc(x + 7, y + 7, 9, 0, Math.PI * 2);
-  ctx.fillStyle = color;
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = STATUS_COLORS[id];
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = '#ffffff';
+  ctx.strokeStyle = INK;
   ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 11px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(icon === 'shield' ? 'C' : icon === 'pin' ? 'P' : 'M', x + 7, y + 11);
+  ctx.lineWidth = 2;
+  const q = r / 8;
+  ctx.beginPath();
+  if (id === 'burn') {
+    ctx.moveTo(0, -5 * q);
+    ctx.quadraticCurveTo(5 * q, 1 * q, 0, 5 * q);
+    ctx.quadraticCurveTo(-5 * q, 1 * q, 0, -5 * q);
+    ctx.fill();
+  } else if (id === 'chill') {
+    for (let a = 0; a < 3; a += 1) {
+      const t = (a * Math.PI) / 3;
+      ctx.moveTo(Math.cos(t) * -5 * q, Math.sin(t) * -5 * q);
+      ctx.lineTo(Math.cos(t) * 5 * q, Math.sin(t) * 5 * q);
+    }
+    ctx.stroke();
+  } else if (id === 'pinned') {
+    ctx.arc(0, -2 * q, 2.5 * q, 0, Math.PI * 2);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 5 * q);
+    ctx.stroke();
+  } else if (id === 'guarded') {
+    ctx.moveTo(-4 * q, -4 * q);
+    ctx.lineTo(4 * q, -4 * q);
+    ctx.lineTo(4 * q, 0);
+    ctx.lineTo(0, 5 * q);
+    ctx.lineTo(-4 * q, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'marked') {
+    ctx.arc(0, 0, 3.5 * q, 0, Math.PI * 2);
+    ctx.moveTo(-6 * q, 0);
+    ctx.lineTo(6 * q, 0);
+    ctx.moveTo(0, -6 * q);
+    ctx.lineTo(0, 6 * q);
+    ctx.stroke();
+  } else {
+    ctx.moveTo(-5 * q, -3 * q);
+    ctx.lineTo(-1 * q, 1 * q);
+    ctx.lineTo(1 * q, -2 * q);
+    ctx.lineTo(5 * q, 3 * q);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Draw every living unit (sorted by row so lower units overlap upper ones). */

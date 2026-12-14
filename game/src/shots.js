@@ -28,11 +28,13 @@ function freezeFloaters(fx, events, age, battle) {
   for (const e of events) {
     if (e.type !== 'attack') continue;
     const r = e.result;
-    if (r.hit) addFloater(fx, r.x, r.y, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage');
-    else addFloater(fx, r.x, r.y, 'MISS', 'miss', 0, r.reasonText);
+    // Over the unit where it stands now (a push may have moved it since the blow).
+    const t = unitById(battle, r.targetId);
+    const [x, y] = t && t.alive ? [t.x, t.y] : [r.x, r.y];
+    if (r.hit) addFloater(fx, x, y, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage');
+    else addFloater(fx, x, y, 'MISS', 'miss', 0, r.reasonText);
   }
   for (const f of fx.floaters) f.t = age;
-  void battle;
 }
 
 function battleApp(campaign, battle, events, age = 0.3) {

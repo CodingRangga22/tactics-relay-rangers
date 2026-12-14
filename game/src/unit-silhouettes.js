@@ -53,11 +53,13 @@ function drawBase(ctx, team, k) {
       pts.push([Math.cos(a) * r, 18 * k + Math.sin(a) * r * 0.42]);
     }
     path(ctx, pts);
-    finish(ctx, '#ffd9d2', ENEMY_RING, 3 * k);
+    finish(ctx, '#ffd9d2', INK, 6 * k);
+    finish(ctx, '#ffd9d2', ENEMY_RING, 3.5 * k);
   } else {
     ctx.beginPath();
     ctx.ellipse(0, 18 * k, 23 * k, 9.5 * k, 0, 0, Math.PI * 2);
-    finish(ctx, '#d6e6ff', ALLY_RING, 3 * k);
+    finish(ctx, '#d6e6ff', INK, 7 * k);
+    finish(ctx, 'rgba(214,230,255,0)', ALLY_RING, 4 * k);
   }
 }
 

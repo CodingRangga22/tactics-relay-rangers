@@ -29,6 +29,7 @@ export function createCampaign(seed = 1) {
     cleared: [],
     roster: HEROES.map((h) => ({ ...h, level: 1, bonus: { hp: 0, atk: 0, mov: 0, acc: 0, def: 0 } })),
     selected: 0,
+    difficulty: 'normal',
   };
 }
 

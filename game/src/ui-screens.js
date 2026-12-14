@@ -1,5 +1,7 @@
 // Full screens: the campaign map with mission select, the victory/defeat results with roster upgrades, and the content strip.
 import { ABILITIES } from './abilities.js';
+import { DIFFICULTIES } from './battle-engine.js';
+import { STATUS_EFFECTS } from './units.js';
 import { UPGRADES } from './campaign.js';
 import { CLASSES, ENEMY_KINDS } from './classes.js';
 import { MISSIONS } from './missions.js';
@@ -20,6 +22,8 @@ export function contentCounts() {
     missions: MISSIONS.length,
     enemies: Object.values(ENEMY_KINDS).filter((k) => !k.boss).length,
     bosses,
+    statuses: STATUS_EFFECTS.length,
+    difficulties: Object.keys(DIFFICULTIES).length,
   };
 }
 
@@ -27,7 +31,7 @@ export function contentStripText() {
   const c = contentCounts();
   const parts = [`${c.classes} CLASSES`, `${c.abilities} ABILITIES`, `${c.terrains} TERRAINS`, `${c.missions} MISSIONS`, `${c.enemies} ENEMY KINDS`];
   if (c.bosses) parts.push(`${c.bosses} BOSS`);
-  parts.push('ENEMY INTENTS', 'UNDO');
+  parts.push(`${c.statuses} STATUSES`, `${c.difficulties} DIFFICULTIES`);
   return parts.join(' · ');
 }
 
@@ -113,11 +117,35 @@ export function drawRoster(ctx, campaign, x, y, w, highlight = -1) {
 }
 
 /** Title + mission select over the campaign map. */
+/** The three difficulties, picked on the mission select with keys 1-3 or a click. */
+export const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
+const DIFF_CHIP = { x: 40, y: 158, w: 118, h: 34, gap: 10 };
+
+function drawDifficultyChips(ctx, current) {
+  text(ctx, 'DIFFICULTY (1-3)', DIFF_CHIP.x, DIFF_CHIP.y + 54, 14, INK, 'left', 900);
+  DIFFICULTY_ORDER.forEach((id, i) => {
+    const x = DIFF_CHIP.x + i * (DIFF_CHIP.w + DIFF_CHIP.gap);
+    const on = id === current;
+    roundRect(ctx, x, DIFF_CHIP.y, DIFF_CHIP.w, DIFF_CHIP.h, 17, on ? ['#2fd06e', '#ffd23d', '#ff5d8f'][i] : '#ffffff', INK, on ? 4 : 2.5);
+    text(ctx, `${i + 1} ${id.toUpperCase()}`, x + DIFF_CHIP.w / 2, DIFF_CHIP.y + 23, 16, INK, 'center', 900);
+  });
+}
+
+/** The difficulty chip under a click, or null. */
+export function difficultyChipAt(px, py) {
+  for (let i = 0; i < DIFFICULTY_ORDER.length; i += 1) {
+    const x = DIFF_CHIP.x + i * (DIFF_CHIP.w + DIFF_CHIP.gap);
+    if (px >= x && px <= x + DIFF_CHIP.w && py >= DIFF_CHIP.y && py <= DIFF_CHIP.y + DIFF_CHIP.h) return DIFFICULTY_ORDER[i];
+  }
+  return null;
+}
+
 export function drawCampaignScreen(ctx, campaign, selected, time = 0) {
   drawSkyAndHills(ctx);
   drawTitleBar(ctx);
   bigText(ctx, 'CAMPAIGN', 40, 112, 40, '#ffffff');
   text(ctx, 'Arrows pick a mission · ENTER deploys · click a node', 40, 140, 17, INK, 'left', 800);
+  drawDifficultyChips(ctx, campaign.difficulty ?? 'normal');
   drawCampaignPath(ctx, campaign, selected);
   const m = MISSIONS[selected];
   const x = 880;

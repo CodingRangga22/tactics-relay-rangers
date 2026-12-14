@@ -1,6 +1,9 @@
 // Units on the board: creation from a class or enemy kind, lookup by tile, damage, healing and statuses.
 import { classDef } from './classes.js';
 
+/** The status effects a unit can carry (statuses shown as icons on the board). `guarded` is status.cover. */
+export const STATUS_EFFECTS = ['burn', 'chill', 'pinned', 'guarded', 'marked', 'shaken'];
+
 /** Make a unit of a class (ally) or enemy kind, with optional roster upgrades `bonus` ({hp, atk, mov, acc}). */
 export function createUnit(id, kindId, team, x, y, bonus = {}, name = null) {
   const def = classDef(kindId);
@@ -22,7 +25,7 @@ export function createUnit(id, kindId, team, x, y, bonus = {}, name = null) {
     crit: def.crit,
     boss: def.boss === true,
     alive: true,
-    status: { cover: 0, pinned: 0, marked: 0 },
+    status: { cover: 0, pinned: 0, marked: 0, burn: 0, chill: 0, shaken: 0 },
     cooldowns: {},
   };
 }

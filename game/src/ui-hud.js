@@ -55,12 +55,12 @@ export function bigText(ctx, value, x, y, size, fill, align = 'left', outline = 
 /** Logo plus the one-sentence rule as a yellow ribbon. */
 export function drawTitleBar(ctx) {
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, LAYOUT.W, 54);
+  ctx.fillRect(0, 0, LAYOUT.W, 46);
   ctx.fillStyle = INK;
-  ctx.fillRect(0, 54, LAYOUT.W, 3);
-  bigText(ctx, 'RELAY RANGERS', 20, 40, 32, '#ffd23d');
-  roundRect(ctx, 300, 8, 960, 40, 20, '#ffd23d', INK, 3);
-  text(ctx, `RULE: ${RULE_TEXT}`, 780, 37, 25, INK, 'center', 900);
+  ctx.fillRect(0, 46, LAYOUT.W, 3);
+  bigText(ctx, 'RELAY RANGERS', 16, 35, 30, '#ffd23d');
+  roundRect(ctx, 284, 5, 982, 36, 18, '#ffd23d', INK, 3);
+  text(ctx, `RULE: ${RULE_TEXT}`, 775, 32, 24, INK, 'center', 900);
 }
 
 /**
@@ -69,10 +69,8 @@ export function drawTitleBar(ctx) {
  * Ranger will hand on (NEXT), or the relay already waiting for that ally; the active one's held bonus is a chip.
  */
 export function drawTurnOrderBar(ctx, battle, preview = null) {
-  ctx.fillStyle = '#eaf4ff';
-  ctx.fillRect(0, 57, LAYOUT.W, 92);
-  text(ctx, 'TURN', 20, 104, 17, INK, 'left', 900);
-  text(ctx, 'ORDER', 20, 124, 17, INK, 'left', 900);
+  text(ctx, 'TURN', 16, 88, 17, INK, 'left', 900);
+  text(ctx, 'ORDER', 16, 108, 17, INK, 'left', 900);
   const upcoming = upcomingTurns(battle, 12);
   const relay = battle.relay;
   const badgeFor = preview ? preview.toId : relay ? relay.toId : null;
@@ -84,19 +82,19 @@ export function drawTurnOrderBar(ctx, battle, preview = null) {
     if (!u || x + 80 > ORDER_RIGHT) return;
     if (turn.round !== lastRound) {
       ctx.fillStyle = INK;
-      ctx.fillRect(x - 6, 84, 3, 56);
-      text(ctx, `R${turn.round}`, x + 2, 96, 13, INK, 'left', 900);
+      ctx.fillRect(x - 6, 68, 3, 48);
+      text(ctx, `R${turn.round}`, x + 2, 78, 13, INK, 'left', 900);
       x += 24;
       lastRound = turn.round;
     }
-    const size = i === 0 ? 68 : 56;
-    const top = i === 0 ? 76 : 84;
+    const size = i === 0 ? 58 : 50;
+    const top = i === 0 ? 62 : 66;
     const enemy = u.team === 'enemy';
     roundRect(ctx, x, top, size, size, enemy ? 6 : size / 2, enemy ? '#ffe1da' : '#ffffff', enemy ? ENEMY_RING : ALLY_RING, i === 0 ? 5 : 3.5);
     drawUnitSilhouette(ctx, u.kind, u.team, x + size / 2, top + size / 2 + 6, size * 0.82, { noBase: true });
     if (i === 0) {
-      roundRect(ctx, x - 4, 58, size + 8, 20, 10, INK, null);
-      text(ctx, 'NOW', x + size / 2, 73, 14, '#ffd23d', 'center', 900);
+      roundRect(ctx, x - 4, 49, size + 8, 17, 8, INK, null);
+      text(ctx, 'NOW', x + size / 2, 62, 13, '#ffd23d', 'center', 900);
       if (relay && relay.toId === u.id) {
         const chip = relayLabel(relay);
         ctx.font = `900 13px ${FONT}`;
@@ -112,8 +110,8 @@ export function drawTurnOrderBar(ctx, battle, preview = null) {
     ctx.font = `900 18px ${FONT}`;
     const w = ctx.measureText(label).width + 22;
     const bx = Math.min(ORDER_RIGHT - w, Math.max(170, badgeX - w / 2));
-    roundRect(ctx, bx, 58, w, 26, 13, '#ffd23d', INK, 3);
-    text(ctx, label, bx + w / 2, 77, 18, INK, 'center', 900);
+    roundRect(ctx, bx, 50, w, 24, 12, '#ffd23d', INK, 3);
+    text(ctx, label, bx + w / 2, 68, 17, INK, 'center', 900);
   }
 }
 
@@ -123,48 +121,85 @@ export function drawTurnOrderBar(ctx, battle, preview = null) {
  */
 export function drawChainBox(ctx, battle, pulse = 0) {
   const x = LAYOUT.panelX;
-  const y = 62;
+  const y = 54;
   const w = LAYOUT.panelW;
-  const h = 84;
+  const h = 72;
   const relay = battle.relay;
   const chain = relay ? relay.chain : 0;
   const boosted = chain >= CHAIN_BOOST_AT;
   roundRect(ctx, x, y, w, h, 14, pulse > 0 ? '#fff3b8' : '#ffffff', INK, 4 + pulse * 3);
-  text(ctx, 'RELAY CHAIN', x + 16, y + 26, 16, '#34506b', 'left', 900);
+  text(ctx, 'RELAY CHAIN', x + 14, y + 21, 15, '#34506b', 'left', 900);
   const big = `x${chain}`;
-  const size = 50 + pulse * 10;
+  const size = 40 + pulse * 8;
   ctx.font = `900 ${size}px ${FONT}`;
-  const bw = Math.max(92, ctx.measureText(big).width + 24);
-  roundRect(ctx, x + 14, y + 34, bw, 42, 21, chain ? '#ff5d8f' : '#dfe6ee', INK, 3);
-  bigText(ctx, big, x + 14 + bw / 2, y + 72, Math.min(size, 46), chain ? '#ffffff' : '#8a99a8', 'center');
+  const bw = Math.max(84, ctx.measureText(big).width + 22);
+  roundRect(ctx, x + 12, y + 28, bw, 36, 18, chain ? '#ff5d8f' : '#dfe6ee', INK, 3);
+  bigText(ctx, big, x + 12 + bw / 2, y + 60, Math.min(size, 38), chain ? '#ffffff' : '#8a99a8', 'center');
   const to = relay ? battle.units.find((u) => u.id === relay.toId) : null;
   if (to) {
-    text(ctx, `${to.name.toUpperCase()} GETS`, x + w - 16, y + 26, 16, INK, 'right', 900);
-    roundRect(ctx, x + bw + 28, y + 36, w - bw - 42, 36, 18, '#ffd23d', INK, 3);
-    text(ctx, `${relayLabel(relay)}${boosted ? ' BOOSTED' : ''}`, x + bw + 28 + (w - bw - 42) / 2, y + 62, 20, INK, 'center', 900);
+    text(ctx, `${to.name.toUpperCase()} GETS`, x + w - 14, y + 21, 15, INK, 'right', 900);
+    roundRect(ctx, x + bw + 22, y + 28, w - bw - 34, 36, 18, '#ffd23d', INK, 3);
+    text(ctx, `${relayLabel(relay)}${boosted ? ' BOOSTED' : ''}`, x + bw + 22 + (w - bw - 34) / 2, y + 53, 19, INK, 'center', 900);
   } else {
-    text(ctx, 'act to start a chain', x + bw + 30, y + 46, 16, '#34506b', 'left', 800);
-    text(ctx, `chain ${CHAIN_BOOST_AT}+ boosts the bonus`, x + bw + 30, y + 68, 16, '#34506b', 'left', 800);
+    text(ctx, 'act to start a chain', x + bw + 26, y + 42, 15, '#34506b', 'left', 800);
+    text(ctx, `chain ${CHAIN_BOOST_AT}+ boosts the bonus`, x + bw + 26, y + 62, 15, '#34506b', 'left', 800);
   }
 }
 
-/** The attack forecast, docked in the panel: "78% HIT · 6 DMG", counter, crit and every modifier with its reason. */
-export function drawForecastCard(ctx, f, title) {
+/**
+ * The attack forecast, docked in the panel and itemised: hit chance from its base with every modifier, damage
+ * with its parts and a red KILL tag when the hit is lethal, the counter, and when the target acts next.
+ */
+export function drawForecastCard(ctx, f, title, nextIn = null) {
   const x = LAYOUT.panelX;
-  const y = LAYOUT.boardY + 102;
+  const y = LAYOUT.boardY + 94;
   const w = LAYOUT.panelW;
-  roundRect(ctx, x, y, w, 128, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, w, 156, 12, '#ffffff', INK, 4);
   roundRect(ctx, x + 2, y + 2, w - 4, 28, 10, '#ffd23d', null);
   text(ctx, fitText(ctx, `FORECAST · ${title}`, w - 24, 16, 900), x + 12, y + 22, 16, INK, 'left', 900);
   const hitColor = f.hit >= 70 ? '#14804a' : f.hit >= 45 ? '#b86e00' : '#c8321f';
-  text(ctx, `${f.hit}% HIT`, x + 12, y + 66, 34, hitColor, 'left', 900);
-  ctx.font = `900 34px ${FONT}`;
-  const hw = ctx.measureText(`${f.hit}% HIT`).width;
-  text(ctx, `· ${f.dmg} DMG`, x + 20 + hw, y + 66, 34, INK, 'left', 900);
-  text(ctx, f.counter ? `COUNTER ${f.counter.dmg}` : 'NO COUNTER', x + 12, y + 92, 18, f.counter ? '#c8321f' : '#5b6b7d', 'left', 900);
-  text(ctx, `CRIT ${f.crit}%`, x + w - 12, y + 92, 18, INK, 'right', 900);
-  const why = [...f.dmgParts, ...f.reasons.map((r) => `${r.label} ${r.value > 0 ? '+' : ''}${r.value}%`)];
-  text(ctx, fitText(ctx, why.length ? why.join(' · ') : 'open shot: no modifiers', w - 24, 15, 800), x + 12, y + 116, 15, '#34506b', 'left', 800);
+  text(ctx, `HIT ${f.hit}%`, x + 12, y + 64, 32, hitColor, 'left', 900);
+  ctx.font = `900 32px ${FONT}`;
+  const hw = ctx.measureText(`HIT ${f.hit}%`).width;
+  text(ctx, `DMG ${f.dmg}`, x + 28 + hw, y + 64, 32, INK, 'left', 900);
+  const lethal = f.dmg >= f.targetHp ? 'KILL' : f.critDmg >= f.targetHp ? 'LETHAL ON CRIT' : null;
+  if (lethal) {
+    ctx.font = `900 16px ${FONT}`;
+    const lw = ctx.measureText(lethal).width + 18;
+    roundRect(ctx, x + w - lw - 10, y + 40, lw, 28, 14, '#e8432e', INK, 3);
+    text(ctx, lethal, x + w - 10 - lw / 2, y + 60, 16, '#ffffff', 'center', 900);
+  }
+  const cover = f.reasons.some((r) => /cover|guarded/.test(r.label)) ? [] : ['-0 cover'];
+  const hitItems = [`base ${f.base}`, ...f.reasons.map((r) => `${r.value > 0 ? '+' : ''}${r.value} ${r.label}`), ...cover];
+  text(ctx, fitText(ctx, `hit: ${hitItems.join(' / ')}`, w - 24, 15, 800), x + 12, y + 88, 15, '#34506b', 'left', 800);
+  const dmgItems = [`${f.baseDmg}`, ...(f.relayDmg ? [`+${f.relayDmg} relay`] : []), ...(f.height ? ['+1 height'] : [])];
+  text(ctx, fitText(ctx, `dmg: ${dmgItems.join(' ')} = ${f.dmg} · crit ${f.critDmg} @${f.crit}%`, w - 24, 15, 800), x + 12, y + 110, 15, '#34506b', 'left', 800);
+  text(ctx, f.counter ? `Counter: ${f.counter.dmg} at ${f.counter.hit}%` : 'Counter: none', x + 12, y + 140, 17, f.counter ? '#c8321f' : '#14804a', 'left', 900);
+  if (nextIn !== null) text(ctx, `Next turn: acts ${nextIn} later`, x + w - 12, y + 140, 15, INK, 'right', 800);
+}
+
+/**
+ * The relay plan ribbon on the diorama's front edge: the chain so far, link by link, and (with a forecast) the
+ * strike it sets up with the same numbers as the forecast card: "RELAY x2: BRAM STRIKE +2 DMG -> TALI ARROW 6 +2 RELAY = 8 DMG KILL".
+ */
+export function drawRelayPlan(ctx, battle, forecast, attackerName, actName) {
+  const chain = battle.relay ? battle.relay.chain : 0;
+  const links = chain ? battle.chainLinks.slice(-chain) : [];
+  const parts = links.map((l) => `${l.name} ${l.act} ${l.label.replace(' DMG', '')}`.toUpperCase());
+  if (forecast) {
+    const adds = [...(forecast.relayDmg ? [`+${forecast.relayDmg} RELAY`] : []), ...(forecast.height ? ['+1 HIGH'] : [])];
+    const lethal = forecast.dmg >= forecast.targetHp ? ' KILL' : '';
+    parts.push(`${attackerName} ${actName} ${forecast.baseDmg}${adds.length ? ` ${adds.join(' ')}` : ''} = ${forecast.dmg}${lethal}`.toUpperCase());
+  }
+  const label = parts.length ? `RELAY x${chain}: ${parts.join(' > ')}` : 'RELAY x0: act to start a chain · chain 3+ boosts every bonus';
+  const w = 13 * LAYOUT.tile;
+  const value = fitText(ctx, label, w - 24, 16, 900);
+  ctx.font = `900 16px ${FONT}`;
+  const tw = ctx.measureText(value).width + 24;
+  const x0 = LAYOUT.boardX + (w - tw) / 2;
+  const y0 = LAYOUT.boardY + 9 * LAYOUT.tile + 4;
+  roundRect(ctx, x0, y0, tw, 24, 12, '#ffd23d', INK, 3);
+  text(ctx, value, x0 + tw / 2, y0 + 18, 16, INK, 'center', 900);
 }
 
 /** Shorten `value` with an ellipsis so it fits `maxW` at this font size (the font never shrinks). */
@@ -197,21 +232,21 @@ export function drawObjectiveCard(ctx, battle) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY;
   const o = objectiveLabel(battle);
-  roundRect(ctx, x, y, LAYOUT.panelW, 92, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, 86, 12, '#ffffff', INK, 4);
   text(ctx, `OBJECTIVE · ${battle.mission.name.toUpperCase()}`, x + 16, y + 24, 15, '#34506b', 'left', 900);
   ctx.font = `900 24px ${FONT}`;
   const w = ctx.measureText(o.status).width + 26;
-  text(ctx, o.title, x + 16, y + 62, 30, INK, 'left', 900, LAYOUT.panelW - w - 46);
-  roundRect(ctx, x + LAYOUT.panelW - w - 14, y + 38, w, 36, 18, '#e8432e', INK, 3);
-  text(ctx, o.status, x + LAYOUT.panelW - 14 - w / 2, y + 64, 24, '#ffffff', 'center', 900);
-  text(ctx, `ROUND ${battle.round} · ${o.foes} FOES LEFT`, x + 16, y + 84, 14, '#34506b', 'left', 800);
+  text(ctx, fitText(ctx, o.title, LAYOUT.panelW - w - 34, 24, 900), x + 14, y + 58, 24, INK, 'left', 900);
+  roundRect(ctx, x + LAYOUT.panelW - w - 14, y + 34, w, 34, 17, '#e8432e', INK, 3);
+  text(ctx, o.status, x + LAYOUT.panelW - 14 - w / 2, y + 59, 24, '#ffffff', 'center', 900);
+  text(ctx, `ROUND ${battle.round} · ${o.foes} FOES LEFT${battle.difficulty && battle.difficulty !== 'normal' ? ` · ${battle.difficulty.toUpperCase()}` : ''}`, x + 16, y + 79, 14, '#34506b', 'left', 800);
 }
 
 /** The card of the unit under focus (active, hovered or inspected). */
 export function drawUnitCard(ctx, battle, unit, bonus, heldRelay) {
   const x = LAYOUT.panelX;
-  const y = LAYOUT.boardY + 102;
-  roundRect(ctx, x, y, LAYOUT.panelW, 128, 12, '#ffffff', INK, 4);
+  const y = LAYOUT.boardY + 94;
+  roundRect(ctx, x, y, LAYOUT.panelW, 156, 12, '#ffffff', INK, 4);
   if (!unit) return;
   const enemy = unit.team === 'enemy';
   roundRect(ctx, x + 12, y + 12, 86, 104, 10, enemy ? '#ffe1da' : '#e3efff', enemy ? ENEMY_RING : ALLY_RING, 3);
@@ -238,15 +273,15 @@ export function drawUnitCard(ctx, battle, unit, bonus, heldRelay) {
 /** The active Ranger's three abilities, numbered for keys 1-3, each tagged with the relay it hands on. */
 export function drawAbilityList(ctx, unit, selectedId, cooldowns) {
   const x = LAYOUT.panelX;
-  const y = LAYOUT.boardY + 240;
-  roundRect(ctx, x, y, LAYOUT.panelW, 150, 12, '#ffffff', INK, 4);
+  const y = LAYOUT.boardY + 258;
+  roundRect(ctx, x, y, LAYOUT.panelW, 140, 12, '#ffffff', INK, 4);
   if (!unit || unit.team !== 'ally') {
     text(ctx, 'ENEMY TURN', x + LAYOUT.panelW / 2, y + 70, 26, '#c8321f', 'center', 900);
     text(ctx, 'red marks = where each foe strikes next', x + LAYOUT.panelW / 2, y + 98, 15, '#34506b', 'center', 800);
     return;
   }
   abilitiesOf(unit).forEach((a, i) => {
-    const ry = y + 8 + i * 46;
+    const ry = y + 6 + i * 44;
     const sel = a.id === selectedId;
     const cd = cooldowns?.[a.id] ?? 0;
     roundRect(ctx, x + 8, ry, LAYOUT.panelW - 16, 42, 8, sel ? '#fff3b8' : '#f4f8fc', sel ? INK : '#c5d3e0', sel ? 3 : 2);
@@ -265,23 +300,23 @@ export function drawAbilityList(ctx, unit, selectedId, cooldowns) {
 /** The battle log: newest at the bottom, misses carry their reason. */
 export function drawLog(ctx, battle) {
   const x = LAYOUT.panelX;
-  const y = LAYOUT.boardY + 400;
-  const h = 176;
+  const y = LAYOUT.boardY + 406;
+  const h = 190;
   roundRect(ctx, x, y, LAYOUT.panelW, h, 12, '#ffffff', INK, 4);
   text(ctx, 'BATTLE LOG', x + 14, y + 22, 14, '#34506b', 'left', 900);
   const rows = [];
-  const recent = battle.log.slice(-6);
+  const recent = battle.log.slice(-7);
   recent.forEach((l, i) => {
     const color = /missed/.test(l.text) ? '#b86e00' : /RELAY|chain/.test(l.text) ? '#1a5fd8' : /KO|VICTORY/.test(l.text) ? '#c8321f' : INK;
     const weight = i === recent.length - 1 ? 900 : 700;
     for (const part of wrapText(ctx, l.text, LAYOUT.panelW - 28, 15, weight)) rows.push({ part, color, weight });
   });
-  rows.slice(-6).forEach((r, i) => text(ctx, r.part, x + 14, y + 46 + i * 24, 15, r.color, 'left', r.weight));
+  rows.slice(-7).forEach((r, i) => text(ctx, r.part, x + 14, y + 44 + i * 23, 15, r.color, 'left', r.weight));
 }
 
 /** Key hints along the bottom. */
 export function drawKeyHints(ctx, muted) {
-  const y = 740;
+  const y = 752;
   const keys = [['TAB', 'next unit'], ['ARROWS', 'cursor'], ['ENTER', 'confirm'], ['ESC', 'cancel'], ['1-3', 'ability'], ['U', 'undo move'], ['E', 'end turn'], ['M', muted ? 'sound off' : 'sound on']];
   let x = 20;
   for (const [k, label] of keys) {
@@ -299,12 +334,12 @@ export function drawKeyHints(ctx, muted) {
 /** The terrain legend: each kind that changes the plan, with its tile art and what it does. */
 export function drawTerrainLegend(ctx, drawTile) {
   const x = LAYOUT.panelX;
-  const y = LAYOUT.boardY + 102;
-  roundRect(ctx, x, y, LAYOUT.panelW, 288, 12, '#ffffff', INK, 4);
+  const y = LAYOUT.boardY + 94;
+  roundRect(ctx, x, y, LAYOUT.panelW, 298, 12, '#ffffff', INK, 4);
   text(ctx, 'TERRAIN (L to close)', x + 14, y + 22, 14, '#34506b', 'left', 900);
   PLAN_TERRAINS.forEach((id, i) => {
     const t = TERRAIN[id];
-    const ry = y + 32 + i * 31.5;
+    const ry = y + 34 + i * 32.5;
     ctx.save();
     ctx.translate(x + 12, ry);
     ctx.scale(0.44, 0.44);

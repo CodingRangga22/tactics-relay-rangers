@@ -12,12 +12,12 @@ import { MISSIONS } from './missions.js';
 import { mixSeed } from './random.js';
 import { battleView, createBattleController, handleBattleCommand, updateBattleController } from './player-controller.js';
 import { RELAY_KINDS } from './relay-bonus.js';
-import { LAYOUT, drawBoard, drawTerrainTile, drawUnits, drawZoneOutline } from './render-board.js';
+import { LAYOUT, drawBackdrop, drawBoard, drawTerrainTile, drawUnits, drawZoneOutline } from './render-board.js';
 import { nextAllyAfterCurrent } from './turn-order.js';
 import { stageShot } from './shots.js';
-import { drawAbilityList, drawChainBox, drawConfirm, drawForecastCard, drawKeyHints, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
+import { drawAbilityList, drawChainBox, drawConfirm, drawForecastCard, drawKeyHints, drawRelayPlan, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
 import { drawAttackOverlay, drawCursor, drawIntentBadges, drawIntentMarkers, drawMoveOverlay, drawPathPreview } from './ui-overlays.js';
-import { campaignNodeAt, drawCampaignScreen, drawContentStrip, drawResultScreen, upgradeCardAt } from './ui-screens.js';
+import { DIFFICULTY_ORDER, campaignNodeAt, difficultyChipAt, drawCampaignScreen, drawContentStrip, drawResultScreen, upgradeCardAt } from './ui-screens.js';
 import { unitById } from './units.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -49,11 +49,8 @@ export function drawBattleScreen(c, app) {
   const { ctl, fx } = app;
   const b = ctl.battle;
   const v = battleView(ctl);
-  c.fillStyle = '#eaf4ff';
-  c.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
+  drawBackdrop(c);
   drawTitleBar(c);
-  drawTurnOrderBar(c, b, relayPreview(ctl));
-  drawChainBox(c, b, fx.banner ? Math.max(0, 1 - fx.banner.t / fx.banner.life) : 0);
   c.save();
   if (fx.shake > 0) c.translate(Math.sin(app.time * 70) * fx.shake * 0.5, 0);
   drawBoard(c, b, app.time);
@@ -68,18 +65,21 @@ export function drawBattleScreen(c, app) {
   if (!onActive || v.forecast) drawCursor(c, ctl.cursor.x, ctl.cursor.y, app.time);
   drawEffects(c, fx);
   c.restore();
+  drawTurnOrderBar(c, b, relayPreview(ctl));
+  drawChainBox(c, b, fx.banner ? Math.max(0, 1 - fx.banner.t / fx.banner.life) : 0);
   drawObjectiveCard(c, b);
   const hovered = b.units.find((u) => u.alive && u.x === ctl.cursor.x && u.y === ctl.cursor.y);
   const focus = (ctl.inspectId && unitById(b, ctl.inspectId)?.alive ? unitById(b, ctl.inspectId) : null) ?? hovered ?? v.active;
   const held = focus && b.relay && b.relay.toId === focus.id ? b.relay : null;
   if (ctl.showLegend) drawTerrainLegend(c, drawTerrainTile);
   else {
-    if (v.forecast) drawForecastCard(c, v.forecast, v.forecastTitle);
+    if (v.forecast) drawForecastCard(c, v.forecast, v.forecastTitle, v.targetNextIn);
     else drawUnitCard(c, b, focus, focus === v.active ? v.bonus : null, held);
     drawAbilityList(c, v.active, ctl.abilityId, v.active?.cooldowns);
   }
   drawLog(c, b);
-  if (app.showStrip) drawContentStrip(c, 740);
+  drawRelayPlan(c, b, v.forecast, v.active?.name ?? '', v.forecastAct ?? '');
+  if (app.showStrip) drawContentStrip(c, 760);
   else drawKeyHints(c, app.audio.muted);
   if (ctl.confirmEnd && v.active) {
     const nextLabel = b.active?.acted ? 'its relay passes on' : b.active?.moved ? 'it passes +1 MOVE' : 'waiting breaks the relay chain';
@@ -116,7 +116,7 @@ function announce(message) {
 /** Leave the campaign map for a mission. */
 export function startMission(app, index) {
   const mission = MISSIONS[index];
-  const battle = createBattle(mission, squadFor(app.campaign, mission), mixSeed(app.campaign.seed + app.attempt, index));
+  const battle = createBattle(mission, squadFor(app.campaign, mission), mixSeed(app.campaign.seed + app.attempt, index), app.campaign.difficulty ?? 'normal');
   app.fx = createEffects();
   app.ctl = createBattleController(battle, app.fx, app.audio, app.autoplay);
   app.screen = 'battle';
@@ -147,9 +147,14 @@ function handleCampaign(app, cmd) {
   const n = MISSIONS.length;
   if (cmd.type === 'left' || cmd.type === 'up') app.selected = (app.selected + n - 1) % n;
   else if (cmd.type === 'right' || cmd.type === 'down' || cmd.type === 'tab') app.selected = (app.selected + 1) % n;
+  else if (cmd.type.startsWith('ability')) app.campaign.difficulty = DIFFICULTY_ORDER[Number(cmd.type.slice(7)) - 1] ?? 'normal';
   else if (cmd.type === 'click') {
     const node = campaignNodeAt(cmd.x, cmd.y);
-    if (node !== null) app.selected = node;
+    const diff = difficultyChipAt(cmd.x, cmd.y);
+    if (diff) {
+      app.campaign.difficulty = diff;
+      app.audio.play('cursor');
+    } else if (node !== null) app.selected = node;
     else if (cmd.x > 880 && cmd.y > 540 && cmd.y < 600 && missionUnlocked(app.campaign, app.selected)) startMission(app, app.selected);
     return;
   } else if (cmd.type === 'confirm' && missionUnlocked(app.campaign, app.selected)) {

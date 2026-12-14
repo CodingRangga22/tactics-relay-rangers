@@ -4,15 +4,23 @@ import { executeEnemyTurn } from './enemy-ai.js';
 import { createGrid, manhattan, tileAt } from './grid.js';
 import { advanceCart, evaluateObjective } from './missions.js';
 import { reachableTiles } from './pathfinding.js';
-import { passRelay, relayKindForActivation, relayNumbers, relaySpent } from './relay-bonus.js';
+import { passRelay, relayKindForActivation, relayLabel, relayNumbers, relaySpent } from './relay-bonus.js';
 import { turnStartEffect } from './terrain.js';
 import { buildRoundOrder, nextAllyAfterCurrent } from './turn-order.js';
 import { createUnit, damageUnit, healUnit, unitAt, unitById } from './units.js';
 
+/** Difficulty settings: Raider HP and accuracy multipliers (NORMAL is the balanced campaign). */
+export const DIFFICULTIES = {
+  easy: { id: 'easy', label: 'EASY', hp: 0.75, acc: -5 },
+  normal: { id: 'normal', label: 'NORMAL', hp: 1, acc: 0 },
+  hard: { id: 'hard', label: 'HARD', hp: 1.25, acc: 5 },
+};
+
 /** Start a battle: `squad` lists {kind, name, bonus} per ally slot of the mission (in mission order). */
-export function createBattle(mission, squad, seed) {
+export function createBattle(mission, squad, seed, difficulty = 'normal') {
   const battle = {
     mission,
+    difficulty: DIFFICULTIES[difficulty] ? difficulty : 'normal',
     grid: createGrid(mission.map),
     units: [],
     nextId: 1,
@@ -26,6 +34,7 @@ export function createBattle(mission, squad, seed) {
     events: [],
     outcome: null,
     cartStep: 0,
+    chainLinks: [],
     stats: { bestChain: 0, relays: 0, kos: 0, lost: 0, activations: 0 },
   };
   mission.allies.forEach(([kind, x, y], i) => {
@@ -40,6 +49,12 @@ export function createBattle(mission, squad, seed) {
 
 function addUnit(battle, kind, team, x, y, bonus, name) {
   const u = createUnit(battle.nextId, kind, team, x, y, bonus, name);
+  const diff = DIFFICULTIES[battle.difficulty];
+  if (team === 'enemy' && diff.hp !== 1) {
+    u.maxHp = Math.max(1, Math.round(u.maxHp * diff.hp));
+    u.hp = u.maxHp;
+  }
+  if (team === 'enemy') u.acc += diff.acc;
   battle.nextId += 1;
   battle.units.push(u);
   return u;
@@ -122,14 +137,21 @@ function beginActivation(battle) {
   const received = battle.relay && battle.relay.toId === unit.id ? battle.relay : null;
   if (battle.relay && !unitById(battle, battle.relay.toId)?.alive) battle.relay = null;
   const bonus = relayNumbers(received);
-  let mov = unit.mov - (unit.status.pinned ?? 0) + (unit.status.haste ?? 0) + bonus.move;
+  let mov = unit.mov - (unit.status.pinned ?? 0) - (unit.status.chill ?? 0) + (unit.status.haste ?? 0) + bonus.move;
   unit.status.pinned = 0;
+  unit.status.chill = 0;
   unit.status.haste = 0;
   unit.status.cover = bonus.cover;
   unit.status.marked = 0;
   for (const k of Object.keys(unit.cooldowns)) unit.cooldowns[k] = Math.max(0, unit.cooldowns[k] - 1);
   battle.active = { unitId: unit.id, moved: false, acted: false, moveLeft: Math.max(1, mov), baseMove: Math.max(1, mov - bonus.move), received, relayKind: null, spent: null, startX: unit.x, startY: unit.y };
   battle.stats.activations += 1;
+  if (unit.status.burn > 0) {
+    unit.status.burn -= 1;
+    const ko = damageUnit(unit, 2);
+    emit(battle, { type: 'burn', unitId: unit.id, amount: 2, x: unit.x, y: unit.y, line: `${unit.name} burning: 2${ko ? ' KO!' : ''}` });
+    if (ko) return endActivation(battle);
+  }
   const effect = turnStartEffect(tileAt(battle.grid, unit.x, unit.y));
   if (effect && effect.kind === 'burn') {
     const ko = damageUnit(unit, effect.amount);
@@ -191,6 +213,7 @@ export function useAbility(battle, abilityId, x, y) {
   }
   a.acted = true;
   a.relayKind = relayKind;
+  a.actName = ability.name;
   if (ability.kind === 'dash') {
     a.moved = false;
     a.moveLeft += ability.move;
@@ -216,10 +239,14 @@ export function endActivation(battle) {
     if (battle.relay) {
       battle.stats.relays += 1;
       battle.stats.bestChain = Math.max(battle.stats.bestChain, battle.relay.chain);
+      // The chain's story for the relay plan ribbon: who did what and what it handed on.
+      const link = { name: unit.name, act: a.actName ?? 'Move', label: relayLabel(battle.relay) };
+      battle.chainLinks = battle.relay.chain > 1 ? [...battle.chainLinks, link].slice(-6) : [link];
       const nums = relayNumbers(battle.relay);
       if (nums.cover && next) next.status.cover = Math.max(next.status.cover, nums.cover);
       emit(battle, { type: 'relay', fromId: unit.id, toId: next.id, kind, chain: battle.relay.chain, line: `RELAY ${unit.name} > ${next.name}${battle.relay.chain > 1 ? ` (chain x${battle.relay.chain})` : ''}` });
     } else if (a.received) {
+      battle.chainLinks = [];
       emit(battle, { type: 'chainbreak', line: `${unit.name} waited: relay chain broken` });
     }
   } else if (unit && unit.team === 'ally' && !unit.alive && a.received) {
@@ -229,6 +256,7 @@ export function endActivation(battle) {
     u.counted = true;
     if (u.team === 'ally' && !u.inert) battle.stats.lost += 1;
   }
+  if (unit) unit.status.shaken = 0;
   battle.active = null;
   const end = evaluateObjective(battle, 'action');
   if (end) return finish(battle, end);

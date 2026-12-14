@@ -1,6 +1,7 @@
 // The battle screen's controller: turns commands into moves and abilities, keeps selection, undo and end-turn confirm, paces enemy turns, plays events as effects and sound.
 import { ABILITIES, abilitiesOf, abilityTargets, attackProfile, basicProfile, canTarget } from './abilities.js';
 import { forecastAttack } from './combat-forecast.js';
+import { upcomingTurns } from './turn-order.js';
 import { chooseBotPlan } from './autoplay-bot.js';
 import { activeBonus, activeReach, activeUnit, drainEvents, endActivation, moveActive, runEnemyActivation, snapshotBattle, useAbility } from './battle-engine.js';
 import { addBanner, addFlash, addFloater, addMoveTween, addSpark, addTrail, effectsBusy } from './effects.js';
@@ -335,6 +336,10 @@ export function battleView(ctl) {
     view.forecast = forecastAttack(b, u, victim, attackProfile(sel, view.bonus.dmg), u, basicProfile(victim));
     view.forecastAt = [target.x, target.y];
     view.forecastTitle = `${u.name} ${sel.name} > ${victim.name}${ctl.pending ? ' · ENTER to fire' : ''}`;
+    view.forecastAct = sel.name;
+    const queue = upcomingTurns(b, 30);
+    const at = queue.findIndex((t, i) => i > 0 && t.id === victim.id);
+    view.targetNextIn = at > 0 ? at - 1 : null;
   }
   return view;
 }

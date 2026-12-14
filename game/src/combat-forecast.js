@@ -18,7 +18,8 @@ export function forecastAttack(battle, attacker, target, profile, from = attacke
   const atkTile = tileAt(grid, from.x, from.y);
   const defTile = tileAt(grid, target.x, target.y);
   const reasons = [];
-  let hit = attacker.acc + (profile.acc ?? 0);
+  const base = attacker.acc + (profile.acc ?? 0);
+  let hit = base;
   if (!profile.ignoresCover) {
     const cover = coverAgainst(defTile, ranged);
     if (cover) reasons.push({ label: cover >= 40 ? 'full cover' : 'half cover', value: -cover });
@@ -31,11 +32,13 @@ export function forecastAttack(battle, attacker, target, profile, from = attacke
   const wet = terrainInfo(atkTile).accPenalty;
   if (wet) reasons.push({ label: 'in water', value: -wet });
   if (target.status.marked) reasons.push({ label: 'marked', value: 20 });
+  if (attacker.status.shaken) reasons.push({ label: 'shaken', value: -15 });
   for (const r of reasons) hit += r.value;
   hit = clamp(hit, 5, 100);
 
   const dmgParts = [];
   let dmg = attacker.atk + (profile.power ?? 0) - target.def;
+  const baseDmg = dmg;
   if (profile.relayDmg) {
     dmg += profile.relayDmg;
     dmgParts.push(`relay +${profile.relayDmg}`);
@@ -55,7 +58,7 @@ export function forecastAttack(battle, attacker, target, profile, from = attacke
       counter = { dmg: back.dmg, hit: back.hit };
     }
   }
-  return { hit, dmg, crit, counter, reasons, dmgParts, dist };
+  return { hit, base, dmg, baseDmg: Math.max(1, baseDmg), critDmg: Math.floor(dmg * 1.5), crit, counter, reasons, dmgParts, dist, relayDmg: profile.relayDmg ?? 0, height: atkHigh && !defHigh ? 1 : 0, targetHp: target.hp };
 }
 
 /** "half cover -20%, high ground +10%" */
@@ -79,7 +82,8 @@ export function pushUnit(battle, unit, dx, dy, tiles) {
   }
   if (slam) {
     const ko = damageUnit(unit, 2);
-    notes.push(`slammed 2${ko ? ', KO' : ''}`);
+    unit.status.shaken = 1;
+    notes.push(`slammed 2${ko ? ', KO' : ', shaken'}`);
   }
   const t = terrainInfo(tileAt(battle.grid, unit.x, unit.y));
   if (unit.alive && t.burn) {

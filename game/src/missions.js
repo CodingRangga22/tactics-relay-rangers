@@ -154,7 +154,7 @@ const OBJECTIVE_TITLES = { rout: 'DEFEAT ALL', hold: 'HOLD THE MILL', escort: 'E
 export function objectiveLabel(battle) {
   const o = battle.mission.objective;
   const foes = battle.units.filter((u) => u.alive && u.team === 'enemy').length + pendingWaveCount(battle);
-  if (o.type === 'hold' || o.type === 'survive') return { title: OBJECTIVE_TITLES[o.type], status: `ROUND ${Math.min(battle.round, o.rounds)}/${o.rounds}`, foes };
+  if (o.type === 'hold' || o.type === 'survive') return { title: OBJECTIVE_TITLES[o.type], status: `${Math.min(battle.round, o.rounds)}/${o.rounds}`, foes };
   if (o.type === 'escort') return { title: OBJECTIVE_TITLES.escort, status: `${o.route.length - 1 - (battle.cartStep ?? 0)} TILES`, foes };
   if (o.targetKind) {
     const t = battle.units.find((u) => u.kind === o.targetKind);

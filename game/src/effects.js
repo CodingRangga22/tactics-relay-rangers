@@ -121,7 +121,8 @@ export function drawFloater(ctx, f) {
   const [px, py] = tileToScreen(f.x, f.y);
   const pop = f.t < 0.12 ? 0.6 + (f.t / 0.12) * 0.6 : 1.2 - Math.min(0.2, (f.t - 0.12) * 0.6);
   const size = (f.kind === 'miss' ? 40 : f.kind === 'relay' ? 30 : 64) * pop * (f.big ?? 1);
-  const y = py - 6 - Math.min(1, f.t / f.life) * 34;
+  // Centred on the unit that was hit, rising only a little.
+  const y = py + LAYOUT.tile * 0.62 - Math.min(1, f.t / f.life) * 12;
   ctx.save();
   ctx.globalAlpha = f.t > f.life - 0.3 ? Math.max(0, (f.life - f.t) / 0.3) : 1;
   ctx.font = `900 ${size}px ${FONT}`;

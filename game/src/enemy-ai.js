@@ -13,7 +13,7 @@ function strikeProfile(enemy) {
 }
 
 function movePoints(enemy) {
-  return Math.max(1, enemy.mov - (enemy.status.pinned ?? 0));
+  return Math.max(1, enemy.mov - (enemy.status.pinned ?? 0) - (enemy.status.chill ?? 0));
 }
 
 /** Tiles a strike centred on (x, y) hits: just that tile, or a plus shape for blast attackers. */
