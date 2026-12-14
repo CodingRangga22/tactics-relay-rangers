@@ -229,7 +229,28 @@ export function drawBoard(ctx, battle, time = 0) {
     const [zx, zy] = tileToScreen(zone[0][0], zone[0][1]);
     drawWindmill(ctx, zx + T, zy + T);
   }
-  const exit = battle.mission.objective.exit;
+  const route = battle.mission.objective.route;
+  if (route) {
+    // The cart's road: a sandy track with dashes ahead of the cart, EXIT at its end.
+    for (const [x, y] of route) {
+      const [px, py] = tileToScreen(x, y);
+      ctx.fillStyle = 'rgba(214, 170, 110, 0.55)';
+      ctx.fillRect(px, py + 16, T, T - 32);
+    }
+    ctx.strokeStyle = 'rgba(120, 80, 40, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    const ahead = route.slice(battle.cartStep ?? 0);
+    ahead.forEach(([x, y], i) => {
+      const [px, py] = tileToScreen(x, y);
+      if (i === 0) ctx.moveTo(px + T / 2, py + T / 2);
+      else ctx.lineTo(px + T / 2, py + T / 2);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const exit = battle.mission.objective.exit ?? route?.[route.length - 1];
   if (exit) {
     const [px, py] = tileToScreen(exit[0], exit[1]);
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -304,12 +325,6 @@ export function drawZoneOutline(ctx, battle) {
   ctx.setLineDash([14, 8]);
   ctx.strokeRect(px + 2, py + 2, w - 4, h - 4);
   ctx.restore();
-  ctx.fillStyle = INK;
-  ctx.fillRect(px + w / 2 - 34, py - 12, 68, 22);
-  ctx.font = `900 15px ${FONT}`;
-  ctx.fillStyle = '#ffd23d';
-  ctx.textAlign = 'center';
-  ctx.fillText('MILL', px + w / 2, py + 4);
 }
 
 /** One unit with its HP pips and status badges. `pos` overrides the tile position (for move animation). */
@@ -320,21 +335,21 @@ export function drawUnit(ctx, unit, opts = {}) {
   const cy = py + T / 2 + 6;
   if (opts.active) {
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 12, 28, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + 10, 30, 13, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 220, 60, 0.85)';
     ctx.fill();
   }
-  drawUnitSilhouette(ctx, unit.kind, unit.team, cx, cy - (opts.lift ?? 0), T * (unit.boss ? 1.25 : 1), { faded: opts.faded });
-  // HP bar: a wide, high-contrast bar under the unit.
-  const bw = 46;
+  drawUnitSilhouette(ctx, unit.kind, unit.team, cx, cy - (opts.lift ?? 0), T * (unit.boss ? 1.05 : 0.88), { faded: opts.faded });
+  // HP bar: a wide, high-contrast bar along the tile's foot.
+  const bw = 56;
   const bx = cx - bw / 2;
-  const by = py + T - 9;
+  const by = py + T - 11;
   ctx.fillStyle = INK;
-  ctx.fillRect(bx - 2, by - 2, bw + 4, 9);
+  ctx.fillRect(bx - 3, by - 3, bw + 6, 13);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(bx, by, bw, 5);
+  ctx.fillRect(bx, by, bw, 7);
   ctx.fillStyle = unit.team === 'enemy' ? '#ff4b3a' : unit.hp / unit.maxHp > 0.35 ? '#2fd06e' : '#ffb020';
-  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 5);
+  ctx.fillRect(bx, by, Math.max(0, (bw * unit.hp) / unit.maxHp), 7);
   if (unit.status.cover) drawBadge(ctx, px + 6, py + 4, '#2a6df4', 'shield');
   if (unit.status.pinned) drawBadge(ctx, px + T - 20, py + 4, '#9b6bff', 'pin');
   if (unit.status.marked) drawBadge(ctx, px + T - 20, py + 20, '#ff3d7a', 'mark');

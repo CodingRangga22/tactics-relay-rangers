@@ -19,7 +19,18 @@ function path(ctx, pts) {
   ctx.closePath();
 }
 
+/** While true, shapes draw as one solid dark halo (a thick outline pass under the coloured pass). */
+let haloPass = 0;
+
 function finish(ctx, fill, stroke, width) {
+  if (haloPass) {
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.lineWidth = width + haloPass;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    return;
+  }
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = width;
@@ -270,17 +281,11 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   const ink = enemy ? ENEMY_RING : INK;
   const accent = ACCENTS[kind] ?? '#888';
   if (opts.faded) ctx.globalAlpha = 0.55;
-  if (enemy) {
-    // A dark under-stroke makes the red outline pop on bright grass.
-    ctx.save();
-    ctx.shadowColor = 'rgba(27,42,58,0.9)';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 2 * k;
-    (SHAPES[SHAPE_OF[kind]] ?? SHAPES.horns)(ctx, k, fill, ink, accent);
-    ctx.restore();
-  } else {
-    (SHAPES[SHAPE_OF[kind]] ?? SHAPES.shield)(ctx, k, fill, ink, accent);
-  }
+  const shape = SHAPES[SHAPE_OF[kind]] ?? (enemy ? SHAPES.horns : SHAPES.shield);
+  // A thick dark halo first, so every silhouette reads at thumbnail size and in greyscale.
+  haloPass = 7 * k;
+  shape(ctx, k, fill, ink, accent);
+  haloPass = 0;
+  shape(ctx, k, fill, ink, accent);
   ctx.restore();
 }

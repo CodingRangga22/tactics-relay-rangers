@@ -2,13 +2,17 @@
 import { MISSIONS } from './missions.js';
 import { mixSeed, nextRandom } from './random.js';
 
-const SAVE_KEY = 'relay-rangers.campaign.v1';
+const SAVE_KEY = 'relay-rangers.campaign.v2';
 
 export const HEROES = [
   { kind: 'vanguard', name: 'Bram' },
   { kind: 'ranger', name: 'Tali' },
   { kind: 'medic', name: 'Ozzie' },
   { kind: 'striker', name: 'Vex' },
+  { kind: 'sapper', name: 'Pip' },
+  { kind: 'frostcaller', name: 'Nell' },
+  { kind: 'scout', name: 'Kit' },
+  { kind: 'herald', name: 'Rook' },
 ];
 
 export const UPGRADES = [
@@ -60,15 +64,20 @@ export function squadFor(campaign, mission) {
   });
 }
 
-/** Three upgrade offers (hero + stat) for clearing `missionIndex`, the same for the same campaign seed. */
+/**
+ * Three upgrade offers for clearing `missionIndex`: three different heroes who fought it, three different stats,
+ * the same for the same campaign seed.
+ */
 export function offerUpgrades(campaign, missionIndex) {
   const dice = { rng: mixSeed(campaign.seed, 100 + missionIndex) };
+  const fielded = new Set(MISSIONS[missionIndex].allies.map(([kind]) => kind));
+  const heroes = campaign.roster.map((h, i) => i).filter((i) => fielded.has(campaign.roster[i].kind));
+  const stats = UPGRADES.map((u) => u.id);
   const offers = [];
-  const heroes = campaign.roster.map((h, i) => i);
   while (offers.length < 3 && heroes.length > 0) {
-    const hi = heroes.splice(Math.floor(nextRandom(dice) * heroes.length), 1)[0];
-    const up = UPGRADES[Math.floor(nextRandom(dice) * UPGRADES.length)];
-    offers.push({ hero: hi, upgrade: up.id });
+    const hero = heroes.splice(Math.floor(nextRandom(dice) * heroes.length), 1)[0];
+    const upgrade = stats.splice(Math.floor(nextRandom(dice) * stats.length), 1)[0];
+    offers.push({ hero, upgrade });
   }
   return offers;
 }

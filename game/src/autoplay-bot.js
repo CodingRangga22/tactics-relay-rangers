@@ -1,5 +1,5 @@
 // The deterministic autoplay bot: plays the Rangers' turns by scoring every move + ability pair (damage, kills, heals, danger, objective).
-import { abilitiesOf, abilityTargets, canTarget, attackProfile, basicProfile } from './abilities.js';
+import { abilitiesOf, abilityTargets, areaTiles, canTarget, attackProfile, basicProfile } from './abilities.js';
 import { forecastAttack } from './combat-forecast.js';
 import { manhattan, tileAt, tilesInRange } from './grid.js';
 import { reachableTiles } from './pathfinding.js';
@@ -36,6 +36,14 @@ function objectiveScore(battle, unit, x, y) {
     const dz = Math.min(...o.zone.map(([zx, zy]) => manhattan(x, y, zx, zy)));
     return (inZone ? (holder ? 1 : 4) : 0) - dz * 0.3;
   }
+  if (o.type === 'escort') {
+    const cart = battle.units.find((u) => u.kind === 'cart' && u.alive);
+    if (!cart) return 0;
+    const ahead = o.route.slice((battle.cartStep ?? 0) + 1, (battle.cartStep ?? 0) + 1 + o.step);
+    const blocking = ahead.some(([rx, ry]) => rx === x && ry === y) ? 4 : 0;
+    const d = manhattan(x, y, cart.x + 2, cart.y);
+    return -blocking - Math.max(0, d - 2) * 0.3;
+  }
   const target = o.targetKind ? foes.filter((f) => f.kind === o.targetKind) : foes;
   if (target.length === 0) return 0;
   const d = Math.min(...target.map((f) => manhattan(x, y, f.x, f.y)));
@@ -46,18 +54,28 @@ function objectiveScore(battle, unit, x, y) {
 function actionScore(battle, unit, ability, tx, ty, bonus) {
   const other = unitAt(battle, tx, ty);
   if (ability.kind === 'attack') {
-    const f = forecastAttack(battle, unit, other, attackProfile(ability, bonus.dmg), unit, basicProfile(other));
-    const p = f.hit / 100;
-    let s = p * Math.min(f.dmg, other.hp) * 1.2;
-    if (f.dmg >= other.hp) s += p * (8 + other.atk);
+    let s = 0;
+    for (const [ax, ay] of areaTiles(tx, ty, ability.aoe)) {
+      const foe = unitAt(battle, ax, ay);
+      if (!foe || foe.team !== 'enemy') continue;
+      const f = forecastAttack(battle, unit, foe, attackProfile(ability, bonus.dmg), unit, foe === other && !ability.aoe ? basicProfile(foe) : null);
+      const p = f.hit / 100;
+      s += p * Math.min(f.dmg, foe.hp) * 1.2;
+      if (f.dmg >= foe.hp) s += p * (8 + foe.atk);
+      if (f.counter) s -= (f.counter.hit / 100) * f.counter.dmg * 0.8;
+      if (battle.mission.objective.targetKind === foe.kind) s += 6;
+    }
     if (ability.push) s += 1;
     if (ability.status) s += 1.5;
-    if (f.counter) s -= (f.counter.hit / 100) * f.counter.dmg * 0.8;
-    if (battle.mission.objective.targetKind === other.kind) s += 6;
+    if (ability.ignite) s += 0.5;
     return s;
   }
+  if (ability.kind === 'buff') return other.inert ? 0 : 1.2;
+  if (ability.kind === 'rally') return battle.active.received ? 2.5 : 1;
+  if (ability.kind === 'shape') return tileAt(battle.grid, tx, ty) === 'fire' ? 1.2 : 0.1;
   if (ability.kind === 'heal') return Math.min(ability.heal, other.maxHp - other.hp) * (other.hp < other.maxHp / 2 ? 1.5 : 0.8);
   if (ability.kind === 'guard') {
+    if (ability.area) return 1.4 * livingUnits(battle, 'ally').filter((u) => areaTiles(tx, ty, 1).some(([ax, ay]) => u.x === ax && u.y === ay)).length;
     const allies = ability.range[1] === 0 ? livingUnits(battle, 'ally').filter((u) => manhattan(u.x, u.y, unit.x, unit.y) <= 1).length : 1;
     return 1.6 * allies;
   }

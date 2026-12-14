@@ -53,7 +53,7 @@ function battleApp(campaign, battle, events, age = 0.3) {
  */
 function coverScene(seed) {
   const campaign = createCampaign(seed);
-  for (let s = 0; s < 40; s += 1) {
+  for (let s = 0; s < 80; s += 1) {
     const battle = newBattle(campaign, 0, seed + s * 7919);
     let lastAllyEvents = [];
     for (let step = 0; step < 40 && !battle.outcome; step += 1) {
@@ -64,11 +64,12 @@ function coverScene(seed) {
         const hit = lastAllyEvents.find((e) => e.type === 'attack' && e.result.hit && unitById(battle, e.result.targetId)?.alive);
         const basic = abilitiesOf(u)[0];
         const targets = abilityTargets(battle, u, basic).filter(([x, y]) => canTarget(battle, u, basic, x, y));
-        if (allies >= 4 && foes >= 4 && hit && targets.length && battle.relay && battle.relay.toId === u.id) {
+        if (allies >= 4 && foes >= 4 && hit && targets.length && battle.relay && battle.relay.toId === u.id && battle.relay.chain >= (s < 60 ? 2 : 1)) {
           const app = battleApp(campaign, battle, [hit], 0.28);
           const [tx, ty] = targets.find(([x, y]) => !(x === hit.result.x && y === hit.result.y)) ?? targets[0];
           app.ctl.cursor = { x: tx, y: ty };
           app.ctl.pending = null;
+          app.showStrip = true;
           return app;
         }
       }
@@ -109,14 +110,11 @@ function comboScene(seed) {
       if (relay && missSeen && battle.log.length - missSeen.at < 5 && u && u.team === 'ally') {
         const shown = events.filter((e) => e.type === 'attack');
         const app = battleApp(campaign, battle, [...shown, missSeen.e], 0.3);
-        addBanner(app.fx, `RELAY CHAIN x${relay.chain}!`);
+        addBanner(app.fx);
         const to = unitById(battle, relay.toId);
-        if (to) {
-          addFloater(app.fx, to.x, to.y, `${relay.chain >= 3 ? 'BOOST ' : ''}RELAY`, 'relay');
-          app.ctl.cursor = { x: to.x, y: to.y };
-        }
+        if (to) app.ctl.cursor = { x: to.x, y: to.y };
         for (const f of app.fx.floaters) f.t = 0.3;
-        app.fx.banner.t = 0.4;
+        app.fx.banner.t = 0.2;
         return app;
       }
     }

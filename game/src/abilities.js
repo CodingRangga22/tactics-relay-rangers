@@ -1,7 +1,7 @@
 // The squad's abilities (three per class): targeting rules, attack profiles and how each one resolves on the board.
 import { CLASSES, ENEMY_KINDS } from './classes.js';
 import { resolveAttack } from './combat-forecast.js';
-import { lineOfSight, manhattan, tileAt, tilesInRange } from './grid.js';
+import { lineOfSight, manhattan, setTile, tileAt, tilesInRange } from './grid.js';
 import { isHighGround } from './terrain.js';
 import { healUnit, livingUnits, unitAt } from './units.js';
 
@@ -22,10 +22,22 @@ export const ABILITIES = {
   slash: { id: 'slash', name: 'Slash', kind: 'attack', range: [1, 1], power: 0, desc: 'quick cut' },
   lunge: { id: 'lunge', name: 'Lunge', kind: 'attack', range: [1, 2], power: 1, straight: true, cd: 2, desc: 'reach 2 in a line, +1' },
   sprint: { id: 'sprint', name: 'Sprint', kind: 'dash', range: [0, 0], move: 3, cd: 3, desc: '+3 move now, then move' },
+  wrench: { id: 'wrench', name: 'Wrench', kind: 'attack', range: [1, 1], power: 0, desc: 'heavy tool swing' },
+  firebomb: { id: 'firebomb', name: 'Firebomb', kind: 'attack', range: [2, 3], power: -2, ignite: true, cd: 2, desc: 'sets the tile ablaze' },
+  blast_charge: { id: 'blast_charge', name: 'Blast Charge', kind: 'attack', range: [1, 3], power: -1, aoe: 1, cd: 3, desc: 'hits a plus of 5 tiles' },
+  frost_bolt: { id: 'frost_bolt', name: 'Frost Bolt', kind: 'attack', range: [1, 3], power: -1, status: { pinned: 2 }, desc: 'chills: -2 move' },
+  gale: { id: 'gale', name: 'Gale', kind: 'attack', range: [1, 3], power: -3, push: 2, cd: 2, desc: 'push 2: into fire or ice' },
+  ice_bridge: { id: 'ice_bridge', name: 'Ice Bridge', kind: 'shape', range: [1, 3], tile: 'ice', cd: 2, desc: 'freeze shallows or fire' },
+  dagger: { id: 'dagger', name: 'Dagger', kind: 'attack', range: [1, 1], power: 0, critBonus: 15, desc: 'crit +15%' },
+  mark: { id: 'mark', name: 'Mark Prey', kind: 'attack', range: [2, 5], power: -3, acc: 10, status: { marked: 1 }, desc: 'next hits on it +20%' },
+  smoke: { id: 'smoke', name: 'Smoke Pot', kind: 'guard', range: [1, 3], cover: 20, area: 1, cd: 2, desc: 'cover allies in a plus' },
+  baton: { id: 'baton', name: 'Baton', kind: 'attack', range: [1, 1], power: 0, desc: 'quick rap' },
+  rally: { id: 'rally', name: 'Rally Horn', kind: 'rally', range: [0, 0], cd: 2, relay: 'power', desc: 'relay chain +1 now' },
+  surge: { id: 'surge', name: 'Surge', kind: 'buff', range: [1, 3], status: { haste: 2 }, desc: 'ally +2 move next turn' },
 };
 
 /** Relay each ability kind hands on. */
-const RELAY_OF_KIND = { attack: 'power', heal: 'reach', guard: 'cover', dash: 'move' };
+const RELAY_OF_KIND = { attack: 'power', heal: 'reach', guard: 'cover', dash: 'move', shape: 'move', buff: 'move', rally: 'power' };
 
 export function relayKindOfAbility(ability) {
   return ability.relay ?? RELAY_OF_KIND[ability.kind] ?? null;
@@ -76,8 +88,18 @@ export function canTarget(battle, unit, ability, x, y, rangeBonus = 0) {
   const other = unitAt(battle, x, y);
   if (ability.kind === 'attack') return other !== null && other.team !== unit.team && other.team !== 'neutral';
   if (ability.kind === 'heal') return other !== null && other.team === unit.team && other.hp < other.maxHp;
-  if (ability.kind === 'guard') return ability.range[1] === 0 || (other !== null && other.team === unit.team);
+  if (ability.kind === 'guard') return ability.range[1] === 0 || ability.area > 0 || (other !== null && other.team === unit.team);
+  if (ability.kind === 'buff') return other !== null && other.team === unit.team && !other.inert;
+  if (ability.kind === 'shape') return other === null && SHAPEABLE.has(tileAt(battle.grid, x, y));
   return true;
+}
+
+/** Tiles Ice Bridge can freeze. */
+const SHAPEABLE = new Set(['water', 'fire', 'grass', 'mud']);
+
+/** Tiles an area effect centred on (x, y) covers: the tile and its 4 neighbours when `area` is 1. */
+export function areaTiles(x, y, area) {
+  return area ? [[x, y], [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] : [[x, y]];
 }
 
 /** The attack profile of an ability for this unit, with the relay damage bonus folded in. */
@@ -93,23 +115,43 @@ export function resolveAbility(battle, unit, ability, x, y, bonus) {
   const events = [];
   if (ability.cd) unit.cooldowns[ability.id] = ability.cd;
   if (ability.kind === 'attack') {
+    const centre = unitAt(battle, x, y);
+    const victims = areaTiles(x, y, ability.aoe).map(([tx, ty]) => unitAt(battle, tx, ty)).filter((t) => t && t.team === 'enemy');
+    for (const target of victims) {
+      const counter = target === centre && !ability.aoe ? basicProfile(target) : null;
+      const result = resolveAttack(battle, unit, target, attackProfile(ability, bonus.dmg), counter, ability.verb ?? 'hit');
+      events.push({ type: 'attack', ability: ability.id, result, line: result.line });
+      if (result.counterLine) events.push({ type: 'counter', result: result.counter, attackerId: target.id, targetId: unit.id, line: result.counterLine });
+    }
+    if (ability.ignite && SHAPEABLE.has(tileAt(battle.grid, x, y))) {
+      setTile(battle.grid, x, y, 'fire');
+      events.push({ type: 'terrain', x, y, tile: 'fire', line: `${unit.name}: tile set ablaze` });
+    }
+  } else if (ability.kind === 'shape') {
+    setTile(battle.grid, x, y, ability.tile);
+    events.push({ type: 'terrain', x, y, tile: ability.tile, line: `${unit.name}: ${ability.name} - ice tile` });
+  } else if (ability.kind === 'buff') {
     const target = unitAt(battle, x, y);
-    const result = resolveAttack(battle, unit, target, attackProfile(ability, bonus.dmg), basicProfile(target), ability.verb ?? 'hit');
-    events.push({ type: 'attack', ability: ability.id, result, line: result.line });
-    if (result.counterLine) events.push({ type: 'counter', result: result.counter, attackerId: target.id, targetId: unit.id, line: result.counterLine });
+    for (const [k, v] of Object.entries(ability.status)) target.status[k] = Math.max(target.status[k] ?? 0, v);
+    events.push({ type: 'guard', ids: [target.id], line: `${unit.name}: ${ability.name} - ${target.name} +2 move` });
+  } else if (ability.kind === 'rally') {
+    events.push({ type: 'rally', unitId: unit.id, line: `${unit.name}: Rally Horn - chain +1` });
   } else if (ability.kind === 'heal') {
     const target = unitAt(battle, x, y);
     const amount = healUnit(target, ability.heal);
     events.push({ type: 'heal', unitId: target.id, amount, x: target.x, y: target.y, line: `${unit.name} healed ${target.name} +${amount}` });
   } else if (ability.kind === 'guard') {
-    const targets = ability.range[1] === 0
-      ? livingUnits(battle, unit.team).filter((u) => manhattan(u.x, u.y, unit.x, unit.y) <= (ability.radius ?? 0))
-      : [unitAt(battle, x, y)];
+    const area = ability.area ? areaTiles(x, y, ability.area) : null;
+    const targets = area
+      ? livingUnits(battle, unit.team).filter((u) => area.some(([tx, ty]) => u.x === tx && u.y === ty))
+      : ability.range[1] === 0
+        ? livingUnits(battle, unit.team).filter((u) => manhattan(u.x, u.y, unit.x, unit.y) <= (ability.radius ?? 0))
+        : [unitAt(battle, x, y)];
     for (const t of targets) {
       t.status.cover = Math.max(t.status.cover, ability.cover);
       if (ability.heal) healUnit(t, ability.heal);
     }
-    events.push({ type: 'guard', ids: targets.map((t) => t.id), line: `${unit.name}: ${ability.name} - ${targets.map((t) => t.name).join(', ')} guarded -${ability.cover}%` });
+    events.push({ type: 'guard', ids: targets.map((t) => t.id), line: `${unit.name}: ${ability.name} - ${targets.length} guarded -${ability.cover}%` });
   } else if (ability.kind === 'dash') {
     events.push({ type: 'dash', unitId: unit.id, amount: ability.move, line: `${unit.name} sprints: +${ability.move} move` });
   }

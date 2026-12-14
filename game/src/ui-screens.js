@@ -102,11 +102,13 @@ export function drawRoster(ctx, campaign, x, y, w, highlight = -1) {
   campaign.roster.forEach((h, i) => {
     const cx = x + i * (cw + 10);
     roundRect(ctx, cx, y, cw, 92, 10, i === highlight ? '#fff3b8' : '#ffffff', INK, 3);
-    drawUnitSilhouette(ctx, h.kind, 'ally', cx + 36, y + 58, 60);
-    text(ctx, h.name.toUpperCase(), cx + 72, y + 28, 18, INK, 'left', 900);
-    text(ctx, `${CLASSES[h.kind].name} · LV ${h.level}`, cx + 72, y + 48, 13, '#34506b', 'left', 800);
+    const narrow = cw < 170;
+    const tx = cx + (narrow ? 60 : 72);
+    drawUnitSilhouette(ctx, h.kind, 'ally', cx + (narrow ? 31 : 36), y + 58, narrow ? 52 : 60);
+    text(ctx, h.name.toUpperCase(), tx, y + 28, 18, INK, 'left', 900);
+    text(ctx, CLASSES[h.kind].name, tx, y + 48, 13, '#34506b', 'left', 800);
     const ups = Object.entries(h.bonus).filter(([, v]) => v).map(([k, v]) => `+${v} ${k.toUpperCase()}`).join(' ');
-    text(ctx, ups || 'no upgrades yet', cx + 72, y + 70, 12, ups ? '#1a5fd8' : '#8a99a8', 'left', 800, cw - 80);
+    text(ctx, `LV ${h.level}${ups ? ` ${ups}` : ''}`, tx, y + 70, 13, ups ? '#1a5fd8' : '#8a99a8', 'left', 900);
   });
 }
 
@@ -175,7 +177,7 @@ export function drawResultScreen(ctx, result, campaign, time = 0) {
   });
   roundRect(ctx, 640, 72, 620, 260, 16, '#ffffff', INK, 4);
   text(ctx, 'CAMPAIGN MAP', 660, 100, 16, '#34506b', 'left', 900);
-  drawCampaignPath(ctx, campaign, result.missionIndex, 640 - 110 * 0.72 + 70, 72 - 310 * 0.72 + 22, 0.72);
+  drawCampaignPath(ctx, campaign, result.missionIndex, 640 - 110 * 0.72 + 70, 72 - 310 * 0.72 + 36, 0.72);
   roundRect(ctx, 20, 346, 1240, 176, 16, '#ffffff', INK, 4);
   if (win && result.offers) {
     text(ctx, result.picked === null ? 'PICK ONE UPGRADE (1-3 or click)' : 'UPGRADE TAKEN · ENTER to continue', 40, 380, 20, INK, 'left', 900);
@@ -195,8 +197,8 @@ export function drawResultScreen(ctx, result, campaign, time = 0) {
     text(ctx, win ? 'CAMPAIGN COMPLETE · ENTER for the map' : 'ENTER: retry · ESC: campaign map', 40, 380, 20, INK, 'left', 900);
     text(ctx, win ? 'Every mission cleared.' : 'Tip: dodge the red-marked tiles and chain relays.', 40, 430, 22, '#34506b', 'left', 800);
   }
-  text(ctx, 'ROSTER', 24, 548, 18, INK, 'left', 900);
-  drawRoster(ctx, campaign, 110, 532, 1150, result.picked !== null && result.offers ? result.offers[result.picked].hero : -1);
+  text(ctx, 'ROSTER · 8 RANGERS', 24, 543, 16, INK, 'left', 900);
+  drawRoster(ctx, campaign, 20, 550, 1240, result.picked !== null && result.offers ? result.offers[result.picked].hero : -1);
   drawContentStrip(ctx, 660);
   ctx.fillStyle = '#eaf7ff';
   ctx.fillRect(0, 708, LAYOUT.W, 92);

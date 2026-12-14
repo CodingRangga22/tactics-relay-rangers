@@ -6,7 +6,6 @@ import { activeBonus, activeReach, activeUnit, drainEvents, endActivation, moveA
 import { addBanner, addFlash, addFloater, addMoveTween, addSpark, addTrail, effectsBusy } from './effects.js';
 import { planEnemyIntent } from './enemy-ai.js';
 import { LAYOUT, screenToTile, tileToScreen } from './render-board.js';
-import { relayLabel } from './relay-bonus.js';
 import { unitAt, unitById } from './units.js';
 
 const ENEMY_PAUSE = 0.35;
@@ -69,6 +68,12 @@ export function playEvents(ctl, events) {
     } else if (e.type === 'burn') {
       addFloater(fx, e.x, e.y, `-${e.amount}`, 'burn', delay);
       audio.play('hit');
+    } else if (e.type === 'terrain') {
+      addFlash(fx, e.x, e.y, e.tile === 'fire' ? '#ff7a1a' : '#bdf3ff', delay);
+      audio.play(e.tile === 'fire' ? 'hit' : 'guard');
+    } else if (e.type === 'overdrive') {
+      fx.shake = 8;
+      audio.play('crit');
     } else if (e.type === 'guard') {
       for (const id of e.ids) {
         const u = unitById(battle, id);
@@ -78,11 +83,8 @@ export function playEvents(ctl, events) {
     } else if (e.type === 'relay') {
       const from = unitById(battle, e.fromId);
       const to = unitById(battle, e.toId);
-      if (from && to) {
-        addSpark(fx, center(from.x, from.y), center(to.x, to.y));
-        addFloater(fx, to.x, to.y, relayLabel(battle.relay), 'relay', delay + 0.3);
-      }
-      if (e.chain >= 3) addBanner(fx, `RELAY CHAIN x${e.chain}!`);
+      if (from && to) addSpark(fx, center(from.x, from.y), center(to.x, to.y));
+      addBanner(fx);
       audio.play('relay');
     } else if (e.type === 'outcome') {
       audio.play(e.outcome === 'victory' ? 'victory' : 'defeat');

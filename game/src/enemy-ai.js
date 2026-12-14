@@ -55,7 +55,7 @@ export function planEnemyIntent(battle, enemy) {
       const f = forecastAttack(battle, enemy, t, profile, from, null);
       let score = (f.hit / 100) * f.dmg + tileBonus - node.cost * 0.01;
       if (f.dmg >= t.hp) score += 8;
-      if (t.kind === 'cart') score += 4;
+      if (t.kind === 'cart') score += 1.5;
       if (t.inert) score += 2;
       if (!best || score > best.score) best = { score, type: 'attack', node, target: t, dmg: f.dmg, hit: f.hit };
     }
@@ -66,6 +66,9 @@ export function planEnemyIntent(battle, enemy) {
       targetId: best.target.id, tiles: best.type === 'attack' ? strikeTiles(enemy, best.target.x, best.target.y) : [[best.target.x, best.target.y]],
       dmg: best.dmg, hit: best.hit,
     };
+  }
+  if (kind.holds && foes.every((f) => manhattan(f.x, f.y, enemy.x, enemy.y) > 6)) {
+    return { enemyId: enemy.id, type: 'idle', path: [[enemy.x, enemy.y]], from: { x: enemy.x, y: enemy.y }, tiles: [] };
   }
   return planAdvance(battle, enemy, reach, foes);
 }
@@ -106,6 +109,12 @@ export function executeEnemyTurn(battle, enemy) {
     enemy.y = last[1];
   }
   const kind = ENEMY_KINDS[enemy.kind];
+  if (kind.boss && !enemy.overdrive && enemy.hp <= enemy.maxHp / 2) {
+    enemy.overdrive = true;
+    enemy.atk += 2;
+    enemy.mov += 1;
+    events.push({ type: 'overdrive', unitId: enemy.id, line: `${enemy.name} OVERDRIVE: +2 ATK, +1 move` });
+  }
   if (intent.type === 'heal') {
     const t = unitAt(battle, intent.tiles[0][0], intent.tiles[0][1]);
     if (t) {

@@ -15,9 +15,9 @@ import { RELAY_KINDS } from './relay-bonus.js';
 import { LAYOUT, drawBoard, drawTerrainTile, drawUnits, drawZoneOutline } from './render-board.js';
 import { nextAllyAfterCurrent } from './turn-order.js';
 import { stageShot } from './shots.js';
-import { drawAbilityList, drawConfirm, drawKeyHints, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
-import { drawAttackOverlay, drawCursor, drawForecastTooltip, drawIntentMarkers, drawMoveOverlay, drawPathPreview } from './ui-overlays.js';
-import { campaignNodeAt, drawCampaignScreen, drawResultScreen, upgradeCardAt } from './ui-screens.js';
+import { drawAbilityList, drawChainBox, drawConfirm, drawForecastCard, drawKeyHints, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
+import { drawAttackOverlay, drawCursor, drawIntentBadges, drawIntentMarkers, drawMoveOverlay, drawPathPreview } from './ui-overlays.js';
+import { campaignNodeAt, drawCampaignScreen, drawContentStrip, drawResultScreen, upgradeCardAt } from './ui-screens.js';
 import { unitById } from './units.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -53,6 +53,7 @@ export function drawBattleScreen(c, app) {
   c.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
   drawTitleBar(c);
   drawTurnOrderBar(c, b, relayPreview(ctl));
+  drawChainBox(c, b, fx.banner ? Math.max(0, 1 - fx.banner.t / fx.banner.life) : 0);
   c.save();
   if (fx.shake > 0) c.translate(Math.sin(app.time * 70) * fx.shake * 0.5, 0);
   drawBoard(c, b, app.time);
@@ -62,9 +63,10 @@ export function drawBattleScreen(c, app) {
   drawIntentMarkers(c, b, v.intents);
   drawPathPreview(c, v.path);
   drawUnits(c, b, (u) => unitScreenPos(fx, u), v.active?.id);
-  drawCursor(c, ctl.cursor.x, ctl.cursor.y, app.time);
+  drawIntentBadges(c, b, v.intents);
+  const onActive = v.active && ctl.cursor.x === v.active.x && ctl.cursor.y === v.active.y;
+  if (!onActive || v.forecast) drawCursor(c, ctl.cursor.x, ctl.cursor.y, app.time);
   drawEffects(c, fx);
-  if (v.forecast) drawForecastTooltip(c, v.forecast, v.forecastAt[0], v.forecastAt[1], v.forecastTitle);
   c.restore();
   drawObjectiveCard(c, b);
   const hovered = b.units.find((u) => u.alive && u.x === ctl.cursor.x && u.y === ctl.cursor.y);
@@ -72,11 +74,13 @@ export function drawBattleScreen(c, app) {
   const held = focus && b.relay && b.relay.toId === focus.id ? b.relay : null;
   if (ctl.showLegend) drawTerrainLegend(c, drawTerrainTile);
   else {
-    drawUnitCard(c, b, focus, focus === v.active ? v.bonus : null, held);
+    if (v.forecast) drawForecastCard(c, v.forecast, v.forecastTitle);
+    else drawUnitCard(c, b, focus, focus === v.active ? v.bonus : null, held);
     drawAbilityList(c, v.active, ctl.abilityId, v.active?.cooldowns);
   }
   drawLog(c, b);
-  drawKeyHints(c, app.audio.muted);
+  if (app.showStrip) drawContentStrip(c, 740);
+  else drawKeyHints(c, app.audio.muted);
   if (ctl.confirmEnd && v.active) {
     const nextLabel = b.active?.acted ? 'its relay passes on' : b.active?.moved ? 'it passes +1 MOVE' : 'waiting breaks the relay chain';
     drawConfirm(c, `End ${v.active.name}'s turn?`, nextLabel);
@@ -197,7 +201,10 @@ function runGame() {
   const input = createInput(canvas, toLogical);
   let last = performance.now();
   announce('Relay Rangers. Every action hands the next ally a bonus. Pick a mission and press Enter.');
-  if (app.autoplay) startMission(app, Number.parseInt(params.get('mission') ?? '0', 10) || 0);
+  if (app.autoplay) {
+    startMission(app, Number.parseInt(params.get('mission') ?? '0', 10) || 0);
+    window.__autoplay = () => ({ screen: app.screen, round: app.ctl?.battle.round, outcome: app.ctl?.battle.outcome });
+  }
 
   function frame(now) {
     requestAnimationFrame(frame);

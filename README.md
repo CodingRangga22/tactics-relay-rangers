@@ -7,11 +7,11 @@
 **RELAY RANGERS** is a bright, original turn-based tactics game for the browser. Its one rule: **every action hands the next ally a bonus**. Whatever a Ranger does passes a RELAY to the next ally in the turn order: a move passes +1 MOVE, an attack +2 DMG, a heal +1 RANGE, a guard +COVER. Spend the bonus you were handed and the chain grows; at chain x3 every relay is boosted. The turn-order bar shows the bonus riding on the next ally's portrait.
 
 - A 13x9 grid, interleaved turn order by speed, move and attack ranges drawn as light tints with outlined edges
-- Squad classes with distinct silhouettes (Vanguard, Ranger, Medic, Striker), three abilities each
+- 8 squad classes with distinct silhouettes (Vanguard, Ranger, Medic, Striker, Sapper, Frostcaller, Scout, Herald), 24 abilities that combine: push into fire, set tiles ablaze, freeze shallows to ice, mark prey, smoke cover, and the Herald's Rally Horn that adds a link to the relay chain
 - Terrain that changes the plan: hedges (half cover), hills (high ground), shallows (slow), fire, ice (slide), mud (stops you), gates (chokepoint cover) and healing glades
-- Raider AI that telegraphs its next strike on the board (red marked tile with the damage it will deal)
+- 7 Raider kinds plus the boss GEARJAW (it overdrives at half HP); the AI telegraphs its next strike on the board (red marked tile with the damage it will deal)
 - Attack forecast before you commit (hit %, damage, crit, counter, and why), a log that says why a shot missed
-- Campaign map, mission objectives (defeat all, hold the mill), victory and defeat screens, roster upgrades, save/continue
+- 6 campaign missions with different objectives: defeat all, hold the mill, escort the cart, assassinate Captain Crank, survive the Frost Pass, scrap the boss; victory and defeat screens, an 8-hero roster with upgrades, save/continue
 - Undo move, end-turn confirm, synthesized sound, a deterministic autoplay bot (`?autoplay=1`)
 - Vanilla JavaScript, Canvas 2D and WebAudio: every unit, tile and sound is made in code. No network, no build step.
 

@@ -123,12 +123,12 @@ export function resolveAttack(battle, attacker, target, profile, counterProfile 
       result.notes.push(Object.keys(profile.status).join(', '));
     }
   }
-  const extra = [...f.dmgParts, ...f.reasons.map((r) => `${r.label} ${r.value > 0 ? '+' : ''}${r.value}%`)];
   if (result.hit) {
-    result.line = `${attacker.name} ${verb} ${target.name}: ${result.dmg}${result.crit ? ' CRIT' : ''}${result.killed ? ' KO!' : ''}${extra.length ? ` (${extra.join(', ')})` : ''}${result.notes.length ? ` - ${result.notes.join(', ')}` : ''}`;
+    const why = [...f.dmgParts, ...result.notes];
+    result.line = `${attacker.name} ${verb} ${target.name} ${result.dmg}${result.crit ? ' CRIT' : ''}${result.killed ? ' KO!' : ''}${why.length ? ` (${why.join(', ')})` : ''}`;
   } else {
     result.reasonText = f.reasons.filter((r) => r.value < 0).map((r) => `${r.label} ${r.value}%`).join(', ') || `${f.hit}% shot`;
-    result.line = `${attacker.name} missed ${target.name} (${f.hit}%)${f.reasons.length ? `: ${describeReasons(f.reasons)}` : ''}`;
+    result.line = `${attacker.name} missed ${target.name}: ${f.reasons.length ? describeReasons(f.reasons) : `${f.hit}% shot`}`;
   }
   // The counter: a surviving target strikes back if the attacker stands in its range.
   if (counterProfile && target.alive && !result.killed) {
@@ -141,8 +141,8 @@ export function resolveAttack(battle, attacker, target, profile, counterProfile 
       if (chit) ko = damageUnit(attacker, back.dmg);
       result.counter = { hit: chit, dmg: chit ? back.dmg : 0, killed: ko, x: attacker.x, y: attacker.y, chance: back.hit };
       result.counterLine = chit
-        ? `${target.name} countered ${attacker.name}: ${back.dmg}${ko ? ' KO!' : ''}`
-        : `${target.name}'s counter missed (${back.hit}%)${back.reasons.length ? `: ${describeReasons(back.reasons)}` : ''}`;
+        ? `${target.name} counters ${back.dmg}${ko ? ' KO!' : ''}`
+        : `${target.name}'s counter missed: ${back.reasons.length ? describeReasons(back.reasons) : `${back.hit}% shot`}`;
     }
   }
   return result;

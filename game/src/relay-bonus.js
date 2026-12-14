@@ -46,10 +46,11 @@ export function relaySpent(received, activation) {
 
 /**
  * Hand the giver's relay to the next ally. `received` is the relay the giver itself was holding this activation:
- * spending it extends the chain (chain 3+ boosts the bonus), otherwise a new chain starts at 1.
+ * spending it extends the chain (chain 3+ boosts the bonus), otherwise a new chain starts at 1. `extra` is the
+ * Herald's Rally Horn (+1 link).
  */
-export function passRelay(kind, giver, nextAlly, received, spent) {
+export function passRelay(kind, giver, nextAlly, received, spent, extra = 0) {
   if (!kind || !nextAlly) return null;
-  const chain = spent && received && received.toId === giver.id ? received.chain + 1 : 1;
+  const chain = (spent && received && received.toId === giver.id ? received.chain + 1 : 1) + extra;
   return { kind, fromId: giver.id, toId: nextAlly.id, chain };
 }

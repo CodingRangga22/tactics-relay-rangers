@@ -2,7 +2,7 @@
 import { ABILITIES, abilitiesOf, canTarget, effectiveRange, resolveAbility } from './abilities.js';
 import { executeEnemyTurn } from './enemy-ai.js';
 import { createGrid, manhattan, tileAt } from './grid.js';
-import { evaluateObjective } from './missions.js';
+import { advanceCart, evaluateObjective } from './missions.js';
 import { reachableTiles } from './pathfinding.js';
 import { passRelay, relayKindForActivation, relayNumbers, relaySpent } from './relay-bonus.js';
 import { turnStartEffect } from './terrain.js';
@@ -25,12 +25,14 @@ export function createBattle(mission, squad, seed) {
     log: [],
     events: [],
     outcome: null,
+    cartStep: 0,
     stats: { bestChain: 0, relays: 0, kos: 0, lost: 0, activations: 0 },
   };
   mission.allies.forEach(([kind, x, y], i) => {
     const hero = squad[i] ?? { kind, name: null, bonus: {} };
     addUnit(battle, hero.kind ?? kind, 'ally', x, y, hero.bonus, hero.name);
   });
+  for (const [kind, x, y] of mission.neutrals ?? []) addUnit(battle, kind, 'ally', x, y).inert = true;
   for (const [kind, x, y] of mission.enemies) addUnit(battle, kind, 'enemy', x, y);
   startRound(battle);
   return battle;
@@ -83,6 +85,9 @@ function startRound(battle) {
 }
 
 function endRound(battle) {
+  const rolled = advanceCart(battle);
+  if (rolled) emit(battle, { type: 'cart', line: `Cart rolls ${rolled} tile${rolled > 1 ? 's' : ''}` });
+  else if (rolled === 0) emit(battle, { type: 'cart', line: 'Cart blocked: clear the road!' });
   const end = evaluateObjective(battle, 'roundEnd');
   if (end) return finish(battle, end);
   startRound(battle);
@@ -117,8 +122,9 @@ function beginActivation(battle) {
   const received = battle.relay && battle.relay.toId === unit.id ? battle.relay : null;
   if (battle.relay && !unitById(battle, battle.relay.toId)?.alive) battle.relay = null;
   const bonus = relayNumbers(received);
-  let mov = unit.mov - (unit.status.pinned ?? 0) + bonus.move;
+  let mov = unit.mov - (unit.status.pinned ?? 0) + (unit.status.haste ?? 0) + bonus.move;
   unit.status.pinned = 0;
+  unit.status.haste = 0;
   unit.status.cover = bonus.cover;
   unit.status.marked = 0;
   for (const k of Object.keys(unit.cooldowns)) unit.cooldowns[k] = Math.max(0, unit.cooldowns[k] - 1);
@@ -176,8 +182,9 @@ export function useAbility(battle, abilityId, x, y) {
     const kind = a.received.kind;
     if (kind === 'power' && events.some((e) => e.type === 'attack' && e.result.hit)) a.spent = 'power';
     if (kind === 'reach' && dist > baseMax) a.spent = 'reach';
-    if (kind === 'cover' && (ability.kind === 'guard' || ability.kind === 'heal')) a.spent = 'cover';
+    if (kind === 'cover' && (ability.kind === 'guard' || ability.kind === 'heal' || ability.kind === 'buff')) a.spent = 'cover';
   }
+  if (ability.kind === 'rally') a.rallied = true;
   for (const e of events) {
     emit(battle, e);
     if (e.type === 'attack' && e.result.killed) battle.stats.kos += 1;
@@ -205,7 +212,7 @@ export function endActivation(battle) {
   if (unit && unit.team === 'ally' && unit.alive) {
     const kind = relayKindForActivation(a);
     const next = nextAllyAfterCurrent(battle);
-    battle.relay = passRelay(kind, unit, next, a.received, relaySpent(a.received, a));
+    battle.relay = passRelay(kind, unit, next, a.received, relaySpent(a.received, a), a.rallied ? 1 : 0);
     if (battle.relay) {
       battle.stats.relays += 1;
       battle.stats.bestChain = Math.max(battle.stats.bestChain, battle.relay.chain);

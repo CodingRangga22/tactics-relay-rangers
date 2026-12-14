@@ -21,9 +21,9 @@ export function addFloater(fx, x, y, label, kind = 'damage', delay = 0, reason =
   fx.floaters.push({ x, y, label, kind, reason, t: -delay, life: reason ? 2 : 1.3 });
 }
 
-/** A big call-out across the top of the board ("RELAY CHAIN x3!"). */
-export function addBanner(fx, label) {
-  fx.banner = { label, t: 0, life: 1.6 };
+/** A relay landed: the chain box above the panel pulses for a moment (nothing is drawn over the board). */
+export function addBanner(fx) {
+  fx.banner = { t: 0, life: 1.2 };
 }
 
 export function addFlash(fx, x, y, color = '#ffffff', delay = 0) {
@@ -114,34 +114,6 @@ export function drawEffects(ctx, fx) {
     if (f.t < 0) continue;
     drawFloater(ctx, f);
   }
-  if (fx.banner) {
-    const b = fx.banner;
-    const pop = b.t < 0.15 ? 0.7 + (b.t / 0.15) * 0.3 : 1;
-    const cx = LAYOUT.boardX + (13 * T) / 2;
-    const cy = LAYOUT.boardY + 58;
-    ctx.save();
-    ctx.globalAlpha = b.t > b.life - 0.3 ? Math.max(0, (b.life - b.t) / 0.3) : 1;
-    ctx.translate(cx, cy);
-    ctx.scale(pop, pop);
-    ctx.fillStyle = '#ffd23d';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(-300, -34);
-    ctx.lineTo(300, -34);
-    ctx.lineTo(320, 0);
-    ctx.lineTo(300, 34);
-    ctx.lineTo(-300, 34);
-    ctx.lineTo(-320, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = `900 46px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = INK;
-    ctx.fillText(b.label, 0, 16);
-    ctx.restore();
-  }
 }
 
 /** One floating number; `f.t` is its age in seconds (shots freeze it at a chosen age). */
@@ -161,14 +133,16 @@ export function drawFloater(ctx, f) {
   ctx.fillStyle = FLOAT_COLORS[f.kind] ?? '#ffffff';
   ctx.fillText(f.label, px + T / 2, y);
   if (f.reason) {
-    ctx.font = `900 21px ${FONT}`;
-    const w = ctx.measureText(f.reason).width + 18;
+    // The reason rides above the MISS, clear of the unit that dodged.
+    ctx.font = `900 19px ${FONT}`;
+    const w = ctx.measureText(f.reason).width + 16;
+    const top = y - size - 22;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(px + T / 2 - w / 2, y + 8, w, 30);
+    ctx.fillRect(px + T / 2 - w / 2, top, w, 27);
     ctx.lineWidth = 3;
-    ctx.strokeRect(px + T / 2 - w / 2, y + 8, w, 30);
+    ctx.strokeRect(px + T / 2 - w / 2, top, w, 27);
     ctx.fillStyle = '#c8321f';
-    ctx.fillText(f.reason, px + T / 2, y + 30);
+    ctx.fillText(f.reason, px + T / 2, top + 20);
   }
   ctx.restore();
 }

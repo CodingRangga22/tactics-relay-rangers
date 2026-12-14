@@ -2,13 +2,16 @@
 import { abilitiesOf, relayKindOfAbility } from './abilities.js';
 import { CLASSES, ENEMY_KINDS } from './classes.js';
 import { objectiveLabel } from './missions.js';
-import { RELAY_KINDS, relayLabel } from './relay-bonus.js';
+import { CHAIN_BOOST_AT, RELAY_KINDS, relayLabel } from './relay-bonus.js';
 import { FONT, LAYOUT } from './render-board.js';
 import { PLAN_TERRAINS, TERRAIN } from './terrain.js';
 import { upcomingTurns } from './turn-order.js';
 import { ALLY_RING, ENEMY_RING, INK, drawUnitSilhouette } from './unit-silhouettes.js';
 
 export const RULE_TEXT = 'EVERY ACTION HANDS THE NEXT ALLY A BONUS';
+
+/** The turn-order portraits stop here; the relay chain box sits to the right. */
+const ORDER_RIGHT = 852;
 
 export function roundRect(ctx, x, y, w, h, r, fill, stroke, lw = 3) {
   ctx.beginPath();
@@ -78,7 +81,7 @@ export function drawTurnOrderBar(ctx, battle, preview = null) {
   let lastRound = upcoming[0]?.round;
   upcoming.forEach((turn, i) => {
     const u = battle.units.find((v) => v.id === turn.id);
-    if (!u) return;
+    if (!u || x + 80 > ORDER_RIGHT) return;
     if (turn.round !== lastRound) {
       ctx.fillStyle = INK;
       ctx.fillRect(x - 6, 84, 3, 56);
@@ -108,15 +111,85 @@ export function drawTurnOrderBar(ctx, battle, preview = null) {
     const label = preview ? `NEXT ${preview.label}` : relayLabel(relay);
     ctx.font = `900 18px ${FONT}`;
     const w = ctx.measureText(label).width + 22;
-    const bx = Math.min(LAYOUT.W - w - 8, Math.max(170, badgeX - w / 2));
+    const bx = Math.min(ORDER_RIGHT - w, Math.max(170, badgeX - w / 2));
     roundRect(ctx, bx, 58, w, 26, 13, '#ffd23d', INK, 3);
     text(ctx, label, bx + w / 2, 77, 18, INK, 'center', 900);
-    const chain = preview ? preview.chain : relay?.chain;
-    if (chain > 1) {
-      roundRect(ctx, bx + w + 4, 59, 80, 24, 12, '#ff5d8f', INK, 2.5);
-      text(ctx, `CHAIN x${chain}`, bx + w + 44, 76, 13, '#ffffff', 'center', 900);
-    }
   }
+}
+
+/**
+ * The relay chain box beside the turn order: the one place the chain count is shown (battle.relay.chain, the
+ * same number the log's "chain xN" line carries). It pulses when a relay lands (`pulse` 0..1).
+ */
+export function drawChainBox(ctx, battle, pulse = 0) {
+  const x = LAYOUT.panelX;
+  const y = 62;
+  const w = LAYOUT.panelW;
+  const h = 84;
+  const relay = battle.relay;
+  const chain = relay ? relay.chain : 0;
+  const boosted = chain >= CHAIN_BOOST_AT;
+  roundRect(ctx, x, y, w, h, 14, pulse > 0 ? '#fff3b8' : '#ffffff', INK, 4 + pulse * 3);
+  text(ctx, 'RELAY CHAIN', x + 16, y + 26, 16, '#34506b', 'left', 900);
+  const big = `x${chain}`;
+  const size = 50 + pulse * 10;
+  ctx.font = `900 ${size}px ${FONT}`;
+  const bw = Math.max(92, ctx.measureText(big).width + 24);
+  roundRect(ctx, x + 14, y + 34, bw, 42, 21, chain ? '#ff5d8f' : '#dfe6ee', INK, 3);
+  bigText(ctx, big, x + 14 + bw / 2, y + 72, Math.min(size, 46), chain ? '#ffffff' : '#8a99a8', 'center');
+  const to = relay ? battle.units.find((u) => u.id === relay.toId) : null;
+  if (to) {
+    text(ctx, `${to.name.toUpperCase()} GETS`, x + w - 16, y + 26, 16, INK, 'right', 900);
+    roundRect(ctx, x + bw + 28, y + 36, w - bw - 42, 36, 18, '#ffd23d', INK, 3);
+    text(ctx, `${relayLabel(relay)}${boosted ? ' BOOSTED' : ''}`, x + bw + 28 + (w - bw - 42) / 2, y + 62, 20, INK, 'center', 900);
+  } else {
+    text(ctx, 'act to start a chain', x + bw + 30, y + 46, 16, '#34506b', 'left', 800);
+    text(ctx, `chain ${CHAIN_BOOST_AT}+ boosts the bonus`, x + bw + 30, y + 68, 16, '#34506b', 'left', 800);
+  }
+}
+
+/** The attack forecast, docked in the panel: "78% HIT · 6 DMG", counter, crit and every modifier with its reason. */
+export function drawForecastCard(ctx, f, title) {
+  const x = LAYOUT.panelX;
+  const y = LAYOUT.boardY + 102;
+  const w = LAYOUT.panelW;
+  roundRect(ctx, x, y, w, 128, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x + 2, y + 2, w - 4, 28, 10, '#ffd23d', null);
+  text(ctx, fitText(ctx, `FORECAST · ${title}`, w - 24, 16, 900), x + 12, y + 22, 16, INK, 'left', 900);
+  const hitColor = f.hit >= 70 ? '#14804a' : f.hit >= 45 ? '#b86e00' : '#c8321f';
+  text(ctx, `${f.hit}% HIT`, x + 12, y + 66, 34, hitColor, 'left', 900);
+  ctx.font = `900 34px ${FONT}`;
+  const hw = ctx.measureText(`${f.hit}% HIT`).width;
+  text(ctx, `· ${f.dmg} DMG`, x + 20 + hw, y + 66, 34, INK, 'left', 900);
+  text(ctx, f.counter ? `COUNTER ${f.counter.dmg}` : 'NO COUNTER', x + 12, y + 92, 18, f.counter ? '#c8321f' : '#5b6b7d', 'left', 900);
+  text(ctx, `CRIT ${f.crit}%`, x + w - 12, y + 92, 18, INK, 'right', 900);
+  const why = [...f.dmgParts, ...f.reasons.map((r) => `${r.label} ${r.value > 0 ? '+' : ''}${r.value}%`)];
+  text(ctx, fitText(ctx, why.length ? why.join(' · ') : 'open shot: no modifiers', w - 24, 15, 800), x + 12, y + 116, 15, '#34506b', 'left', 800);
+}
+
+/** Shorten `value` with an ellipsis so it fits `maxW` at this font size (the font never shrinks). */
+export function fitText(ctx, value, maxW, size, weight = 800) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  if (ctx.measureText(value).width <= maxW) return value;
+  let v = value;
+  while (v.length > 1 && ctx.measureText(`${v}…`).width > maxW) v = v.slice(0, -1);
+  return `${v.trimEnd()}…`;
+}
+
+/** Split `value` into lines that fit `maxW` at this font, breaking at spaces. */
+function wrapText(ctx, value, maxW, size, weight) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  const out = [];
+  let line = '';
+  for (const word of value.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxW) {
+      out.push(line);
+      line = `  ${word}`;
+    } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
 }
 
 /** Objective card: big title and live count, round counter. */
@@ -196,11 +269,14 @@ export function drawLog(ctx, battle) {
   const h = 176;
   roundRect(ctx, x, y, LAYOUT.panelW, h, 12, '#ffffff', INK, 4);
   text(ctx, 'BATTLE LOG', x + 14, y + 22, 14, '#34506b', 'left', 900);
-  const lines = battle.log.slice(-6);
-  lines.forEach((l, i) => {
+  const rows = [];
+  const recent = battle.log.slice(-6);
+  recent.forEach((l, i) => {
     const color = /missed/.test(l.text) ? '#b86e00' : /RELAY|chain/.test(l.text) ? '#1a5fd8' : /KO|VICTORY/.test(l.text) ? '#c8321f' : INK;
-    text(ctx, l.text, x + 14, y + 46 + i * 24, 15, color, 'left', i === lines.length - 1 ? 900 : 700, LAYOUT.panelW - 26);
+    const weight = i === recent.length - 1 ? 900 : 700;
+    for (const part of wrapText(ctx, l.text, LAYOUT.panelW - 28, 15, weight)) rows.push({ part, color, weight });
   });
+  rows.slice(-6).forEach((r, i) => text(ctx, r.part, x + 14, y + 46 + i * 24, 15, r.color, 'left', r.weight));
 }
 
 /** Key hints along the bottom. */

@@ -2,6 +2,7 @@
 // for window.__shotReady and saves a 1280x800 JPEG (quality stepped down until it fits 256 KiB). Also renders the
 // judge-style contact sheet (cover 768x480 + small cells) and a 300 px preview strip for review.
 //   node tools/capture-shots.mjs [outDir] [--sheet sheet.png]
+//   node tools/capture-shots.mjs outDir --play   (autoplays every mission in Chrome: outcome, page errors, a round-3 frame)
 import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -15,7 +16,7 @@ const sheetIdx = args.indexOf('--sheet');
 const sheetPath = sheetIdx >= 0 ? resolve(args[sheetIdx + 1]) : null;
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const MAX = 256 * 1024;
+const MAX = 230 * 1024; // under the 256 KiB gate, leaving the dossier headroom
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const root = join(repo, 'game');
@@ -86,6 +87,28 @@ async function capture(format, quality, clip) {
 }
 
 mkdirSync(outDir, { recursive: true });
+if (args.includes('--play')) {
+  for (let m = 0; m < 6; m += 1) {
+    await open(`http://127.0.0.1:${port}/index.html?autoplay=1&mission=${m}&seed=4`, 'typeof window.__autoplay === "function"');
+    let state = null;
+    let framed = false;
+    for (let t = 0; t < 1800; t += 1) {
+      await new Promise((r) => setTimeout(r, 100));
+      state = await evaluate('window.__autoplay()');
+      if (!framed && state.round >= 3) {
+        writeFileSync(join(outDir, `play-${m}.jpg`), await capture('jpeg', 80));
+        framed = true;
+      }
+      if (state.screen === 'result') break;
+    }
+    console.log(`mission ${m}: ${state.screen} round ${state.round} ${JSON.stringify(state.outcome)} errors ${pageErrors.length}`);
+  }
+  if (pageErrors.length) console.log('PAGE ERRORS', JSON.stringify(pageErrors));
+  ws.close();
+  chrome.kill();
+  server.close();
+  process.exit(0);
+}
 const shots = JSON.parse(readFileSync(join(repo, 'shots.json'), 'utf8'));
 const errors = [];
 for (const s of shots) {
