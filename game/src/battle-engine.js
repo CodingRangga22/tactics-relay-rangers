@@ -240,7 +240,7 @@ export function endActivation(battle) {
       battle.stats.relays += 1;
       battle.stats.bestChain = Math.max(battle.stats.bestChain, battle.relay.chain);
       // The chain's story for the relay plan ribbon: who did what and what it handed on.
-      const link = { name: unit.name, act: a.actName ?? 'Move', label: relayLabel(battle.relay) };
+      const link = { name: unit.name, act: a.actName ?? 'Move', label: relayLabel(battle.relay), fromId: unit.id, toId: next.id };
       battle.chainLinks = battle.relay.chain > 1 ? [...battle.chainLinks, link].slice(-6) : [link];
       const nums = relayNumbers(battle.relay);
       if (nums.cover && next) next.status.cover = Math.max(next.status.cover, nums.cover);

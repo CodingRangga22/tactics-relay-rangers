@@ -16,7 +16,7 @@ import { LAYOUT, drawBackdrop, drawBoard, drawTerrainTile, drawUnitHuds, drawUni
 import { nextAllyAfterCurrent } from './turn-order.js';
 import { stageShot } from './shots.js';
 import { drawAbilityList, drawChainBox, drawConfirm, drawForecastCard, drawKeyHints, drawRelayPlan, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
-import { drawAttackOverlay, drawCursor, drawIntentBadges, drawIntentMarkers, drawMoveOverlay, drawPathPreview } from './ui-overlays.js';
+import { drawAttackOverlay, drawCursor, drawIntentBadges, drawIntentMarkers, drawMoveOverlay, drawPathPreview, drawRelayLinks } from './ui-overlays.js';
 import { DIFFICULTY_ORDER, campaignNodeAt, difficultyChipAt, drawCampaignScreen, drawContentStrip, drawResultScreen, upgradeCardAt } from './ui-screens.js';
 import { unitById } from './units.js';
 
@@ -58,6 +58,7 @@ export function drawBattleScreen(c, app) {
   if (v.attackTiles.length) drawAttackOverlay(c, v.attackTiles, v.friendlyRange, v.moveTiles);
   drawZoneOutline(c, b);
   drawIntentMarkers(c, b, v.intents);
+  drawRelayLinks(c, b, (u) => unitScreenPos(fx, u));
   drawPathPreview(c, v.path);
   drawUnits(c, b, (u) => unitScreenPos(fx, u), v.active?.id);
   drawIntentBadges(c, b, v.intents);
