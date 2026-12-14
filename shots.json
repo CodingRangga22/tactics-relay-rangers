@@ -1,5 +1,6 @@
 [
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
+  { "name": "1-cover-relay-battle.jpg", "query": "?shot=cover&seed=7" },
+  { "name": "2-terrain-windmill-hill.jpg", "query": "?shot=terrain&seed=3" },
+  { "name": "3-relay-chain-combo.jpg", "query": "?shot=combo&seed=5" },
+  { "name": "4-victory-roster-campaign.jpg", "query": "?shot=victory&seed=2" }
 ]

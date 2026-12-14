@@ -1,53 +1,36 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+// Keyboard and mouse to commands: Tab cycles units, arrows move the cursor, Enter confirms, Esc cancels, E ends turn, U undoes, M mutes.
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+const KEYMAP = {
+  Tab: 'tab', Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'cancel', Backspace: 'cancel',
+  KeyE: 'end', KeyU: 'undo', KeyM: 'mute', KeyL: 'legend', Digit1: 'ability1', Digit2: 'ability2', Digit3: 'ability3',
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
+};
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
-
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
-
+/**
+ * Listen on the window and canvas; queue commands {type, ...} for the game loop to take each frame.
+ * Pointer positions are converted to the 1280x800 logical screen by `toLogical`.
+ */
+export function createInput(canvas, toLogical) {
+  const queue = [];
   window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
+    const type = KEYMAP[event.code];
+    if (!type) return;
     event.preventDefault();
+    if (event.repeat && !['up', 'down', 'left', 'right'].includes(type)) return;
+    queue.push({ type, shift: event.shiftKey });
   });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
+  canvas.addEventListener('pointermove', (event) => {
+    const [x, y] = toLogical(event.clientX, event.clientY);
+    queue.push({ type: 'hover', x, y });
   });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
+  canvas.addEventListener('pointerdown', (event) => {
+    const [x, y] = toLogical(event.clientX, event.clientY);
+    queue.push({ type: event.button === 2 ? 'cancel' : 'click', x, y });
   });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
-
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
+    take() {
+      return queue.splice(0, queue.length);
     },
   };
 }
