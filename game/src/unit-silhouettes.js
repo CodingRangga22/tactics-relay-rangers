@@ -12,6 +12,16 @@ export const ACCENTS = {
   captain: '#ff3d7a', gearjaw: '#ffd23d', cart: '#c98b4a',
 };
 
+/** Body colour per class (cloak, armour or robe); Raiders are dark crimson with grey metal, the boss deep red and gold. */
+const BODY = {
+  vanguard: '#8fb0d8', ranger: '#4f9d5c', medic: '#ffffff', striker: '#ff9a3c',
+  sapper: '#b07f50', frostcaller: '#a9e2f7', scout: '#a283dc', herald: '#f2c84a',
+};
+const ENEMY_BODY = '#6e1f2c';
+const BOSS_BODY = '#8a1020';
+const METAL = '#a3abb8';
+const ALLY_ACCENT = { medic: '#e8322e', vanguard: '#2f5fd0', herald: '#c0392b', striker: '#7a3b12' };
+
 function path(ctx, pts) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0], pts[0][1]);
@@ -24,8 +34,20 @@ let haloPass = 0;
 let haloColor = INK;
 
 let shadePass = null;
+let rimPass = null;
+let headFill = null;
 
 function finish(ctx, fill, stroke, width) {
+  if (rimPass) {
+    // Rim light: an inner edge band, clipped to the part, bright only on the sun (top-left) side.
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = rimPass;
+    ctx.lineWidth = width + 2.4;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   if (shadePass) {
     // Shading: a light left side and a darker right side over each filled part (no outline).
     ctx.fillStyle = shadePass;
@@ -91,7 +113,7 @@ function figure(ctx, k, fill, ink, opts = {}) {
     finish(ctx, opts.eye ?? '#ff5a3d', opts.eye ?? '#ff5a3d', 1);
   } else {
     circle(ctx, 0, -23 * k, 9 * k);
-    finish(ctx, fill, ink, 3 * k);
+    finish(ctx, headFill ?? fill, ink, 3 * k);
   }
   if (!haloPass && !shadePass) {
     // A small highlight on the head's lit (top-left) side.
@@ -104,7 +126,7 @@ function figure(ctx, k, fill, ink, opts = {}) {
 }
 
 function stick(ctx, k, x1, y1, x2, y2, ink, wdt = 3.5) {
-  if (shadePass) return;
+  if (shadePass || rimPass) return;
   ctx.beginPath();
   ctx.moveTo(x1 * k, y1 * k);
   ctx.lineTo(x2 * k, y2 * k);
@@ -376,9 +398,11 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   ctx.lineCap = 'round';
   if (!opts.noBase) drawBase(ctx, team, k);
   const enemy = team === 'enemy';
-  const fill = enemy ? '#3a3446' : '#fff8ea';
+  const boss = kind === 'gearjaw';
+  const fill = enemy ? (boss ? BOSS_BODY : kind === 'cart' ? '#8a5a32' : ENEMY_BODY) : BODY[kind] ?? '#fff8ea';
   const ink = enemy ? ENEMY_RING : INK;
-  const accent = ACCENTS[kind] ?? '#888';
+  const accent = enemy ? (boss ? '#f2c23a' : kind === 'cart' ? ACCENTS.cart : METAL) : ALLY_ACCENT[kind] ?? ACCENTS[kind] ?? '#888';
+  headFill = enemy ? null : '#fff3e0';
   if (opts.faded) ctx.globalAlpha = 0.55;
   const shape = SHAPES[SHAPE_OF[kind]] ?? (enemy ? SHAPES.horns : SHAPES.shield);
   // A thick dark halo first, so every silhouette reads at thumbnail size and in greyscale.
@@ -402,6 +426,13 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   shadePass = shade;
   shape(ctx, k, fill, ink, accent);
   shadePass = null;
+  const rim = ctx.createLinearGradient(-24 * k, -40 * k, 2 * k, -8 * k);
+  rim.addColorStop(0, 'rgba(255, 250, 225, 0.95)');
+  rim.addColorStop(1, 'rgba(255, 250, 225, 0)');
+  rimPass = rim;
+  shape(ctx, k, fill, ink, accent);
+  rimPass = null;
+  headFill = null;
   // Redraw the outlines' head highlight on top of the shading.
   if (!opts.noBase) highlightPass(ctx, kind, k);
   ctx.restore();

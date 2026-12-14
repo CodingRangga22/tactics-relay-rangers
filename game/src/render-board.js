@@ -135,6 +135,33 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
     ctx.closePath();
     ctx.fillStyle = '#9aa6b8';
     ctx.fill();
+    // A lit facet facing the sun (top-left) and a dark facet on the far side.
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = '#dde3ec';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + 36, py);
+    ctx.lineTo(px + 30, py + 30);
+    ctx.lineTo(px + 16, py + T);
+    ctx.lineTo(px, py + T);
+    ctx.fill();
+    ctx.fillStyle = '#5c6779';
+    ctx.beginPath();
+    ctx.moveTo(px + 44, py + 18);
+    ctx.lineTo(px + T, py + 24);
+    ctx.lineTo(px + T, py + T);
+    ctx.lineTo(px + 34, py + T);
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(px + 6, py + T - 6);
+    ctx.lineTo(px + 10, py + 18);
+    ctx.lineTo(px + 26, py + 6);
+    ctx.lineTo(px + 48, py + 10);
+    ctx.lineTo(px + T - 6, py + 30);
+    ctx.lineTo(px + T - 8, py + T - 6);
+    ctx.closePath();
     ctx.lineWidth = 3;
     ctx.strokeStyle = INK;
     ctx.stroke();
@@ -146,9 +173,11 @@ function paintTile(ctx, id, gx, gy, px, py, time) {
     ctx.lineWidth = 3;
     ctx.stroke();
   } else if (id === 'cover') {
-    softShadow(ctx, px + 34, py + 54, 26, 8);
-    for (const [ox, oy, rr] of [[18, 40, 14], [44, 40, 14], [31, 26, 16]]) blob(ctx, px + ox, py + oy, rr, '#3f9e4d', INK, 2.5);
-    blob(ctx, px + 27, py + 22, 5, '#6cc46f');
+    softShadow(ctx, px + 40, py + 56, 30, 9);
+    // Two-tone canopy: shaded body, then a sunlit cap toward the top-left of each clump.
+    for (const [ox, oy, rr] of [[18, 40, 14], [44, 40, 14], [31, 26, 16]]) blob(ctx, px + ox, py + oy, rr, '#2f8541', INK, 2.5);
+    for (const [ox, oy, rr] of [[18, 40, 14], [44, 40, 14], [31, 26, 16]]) blob(ctx, px + ox - rr * 0.22, py + oy - rr * 0.25, rr * 0.68, '#58b85c');
+    blob(ctx, px + 25, py + 19, 5, '#9be08a');
     blob(ctx, px + 40 + r * 4, py + 36, 3, '#ff6b8a');
   } else if (id === 'high') {
     // A raised earthy plateau: warm ochre top, a thin grass rim, a "^" marker; its height is the block's front face.
@@ -344,9 +373,15 @@ export function drawBackdrop(ctx) {
   sky.addColorStop(1, '#f3fbff');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (const [cx, cy, r] of [[180, 150, 26], [215, 142, 32], [250, 152, 24], [620, 126, 22], [650, 118, 28], [684, 128, 20]]) blob(ctx, cx, cy, r);
-  for (const [color, base, amp, step] of [['#b9e3c6', 560, 90, 170], ['#94d4a6', 660, 70, 120]]) {
+  // A warm, low late-afternoon sun at the top-left: the light every shadow on the board falls away from.
+  const sun = ctx.createRadialGradient(30, 40, 10, 30, 40, 520);
+  sun.addColorStop(0, 'rgba(255, 236, 170, 0.95)');
+  sun.addColorStop(0.35, 'rgba(255, 214, 140, 0.45)');
+  sun.addColorStop(1, 'rgba(255, 214, 140, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
+  // Distant soft hills, hazier the farther they are.
+  for (const [color, base, amp, step] of [['#cfe9d8', 470, 110, 210], ['#b9e3c6', 560, 90, 170], ['#94d4a6', 660, 70, 120]]) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, LAYOUT.H);
@@ -354,6 +389,13 @@ export function drawBackdrop(ctx) {
     ctx.lineTo(LAYOUT.W, LAYOUT.H);
     ctx.closePath();
     ctx.fill();
+  }
+  // Three soft clouds where the sky shows: beside the turn bar, and in the gutters left and right of the board.
+  for (const [cx, cy, s] of [[905, 92, 1], [1180, 752, 0.9], [1050, 772, 0.6]]) {
+    ctx.fillStyle = 'rgba(160, 190, 215, 0.35)';
+    for (const [ox, oy, r] of [[-22, 6, 15], [0, 2, 20], [22, 6, 14]]) blob(ctx, cx + ox * s + 3, cy + oy * s + 4, r * s);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    for (const [ox, oy, r] of [[-22, 6, 15], [0, 0, 20], [22, 6, 14]]) blob(ctx, cx + ox * s, cy + oy * s, r * s);
   }
 }
 
@@ -370,25 +412,56 @@ function drawDiorama(ctx, g, time) {
   const by = LAYOUT.boardY;
   const w = g.w * T;
   const h = g.h * T;
-  // Soft drop shadow and the slab's front face (the relay plan ribbon sits on it).
-  ctx.fillStyle = 'rgba(40, 70, 110, 0.18)';
-  ctx.beginPath();
-  ctx.ellipse(bx + w / 2, by + h + 40, w / 2 + 20, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const slab = ctx.createLinearGradient(0, by + h, 0, by + h + 30);
-  slab.addColorStop(0, '#8a5a32');
-  slab.addColorStop(1, '#6b4222');
-  ctx.fillStyle = slab;
-  ctx.fillRect(bx - 2, by + h, w + 4, 30);
-  ctx.fillStyle = '#5fa344';
-  ctx.fillRect(bx - 2, by + h, w + 4, 6);
-  for (let i = 0; i < 26; i += 1) {
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(bx + hash(i, 1) * w, by + h + 10 + hash(i, 2) * 16, 10, 3);
+  // The board is an island block: a soft shadow thrown to the lower right (the sun is top-left), a shaded right side
+  // face and a front face of layered strata, grass lip, earth, darker earth, rock (the relay plan ribbon sits on it).
+  const side = 16;
+  const shadow = ctx.createRadialGradient(bx + w / 2 + 30, by + h + 30, 40, bx + w / 2 + 30, by + h + 30, w / 2 + 60);
+  shadow.addColorStop(0, 'rgba(30, 50, 80, 0.30)');
+  shadow.addColorStop(1, 'rgba(30, 50, 80, 0)');
+  ctx.save();
+  ctx.translate(0, by + h + 30);
+  ctx.scale(1, 0.12);
+  ctx.translate(0, -(by + h + 30));
+  ctx.fillStyle = shadow;
+  ctx.fillRect(bx - 80, by + h + 30 - (w / 2 + 60), w + 200, w + 120);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(30, 50, 80, 0.22)';
+  ctx.fillRect(bx + w + 2 + side, by + 20, 10, h + 24);
+  const strata = [[0, 6, '#5fa344', '#4d8a37'], [6, 13, '#a36d3c', '#80542c'], [13, 21, '#80522c', '#623e20'], [21, 30, '#5c4a42', '#463831']];
+  for (const [t0, t1, front, back] of strata) {
+    ctx.fillStyle = front;
+    ctx.fillRect(bx - 2, by + h + t0, w + 4, t1 - t0);
+    // The right side face, in shade: the same bands, skewed back.
+    ctx.fillStyle = back;
+    ctx.beginPath();
+    ctx.moveTo(bx + w + 2, by - 2 + (t0 ? h + 2 + t0 : 0));
+    ctx.lineTo(bx + w + 2 + side, by - 2 + side + (t0 ? h + 2 + t0 : 0));
+    ctx.lineTo(bx + w + 2 + side, by + h + t1 + side);
+    ctx.lineTo(bx + w + 2, by + h + t1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let i = 0; i < 30; i += 1) {
+    ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.12)' : 'rgba(30,20,10,0.18)';
+    ctx.fillRect(bx + hash(i, 1) * w, by + h + 8 + hash(i, 2) * 20, 9, 3);
   }
   ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
-  ctx.strokeRect(bx - 2, by - 2, w + 4, h + 32);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx - 2, by - 2);
+  ctx.lineTo(bx + w + 2, by - 2);
+  ctx.lineTo(bx + w + 2 + side, by - 2 + side);
+  ctx.lineTo(bx + w + 2 + side, by + h + 30 + side);
+  ctx.lineTo(bx + w + 2, by + h + 30);
+  ctx.lineTo(bx - 2, by + h + 30);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(bx + w + 2, by - 2);
+  ctx.lineTo(bx + w + 2, by + h + 30);
+  ctx.lineWidth = 2;
+  ctx.stroke();
   for (let y = 0; y < g.h; y += 1) {
     // Pass 1: flat and sunk tiles of this row; pass 2: raised blocks (with their faces and shadows) on top.
     for (const raised of [false, true]) {
@@ -398,10 +471,11 @@ function drawDiorama(ctx, g, time) {
         if ((lift > 0) !== raised) continue;
         const [px, py] = tileToScreen(x, y);
         if (lift < 0) {
-          ctx.fillStyle = '#4a9a3c';
+          ctx.fillStyle = '#d8c083';
           ctx.fillRect(px, py + lift, T, -lift);
         }
         drawTerrainTile(ctx, id, x, y, px, py, time);
+        if (lift < 0) drawShore(ctx, g, x, y, px, py);
         if (lift > 0) {
           const [face, edge] = SIDE[id] ?? SIDE.grass;
           ctx.fillStyle = face;
@@ -412,12 +486,6 @@ function drawDiorama(ctx, g, time) {
           ctx.lineWidth = 2;
           ctx.strokeRect(px + 1, py + 1, T - 2, T + lift - 2);
         } else if (lift < 0) {
-          ctx.strokeStyle = '#c8f2ff';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(px, py + 1.5);
-          ctx.lineTo(px + T, py + 1.5);
-          ctx.stroke();
           if (y === g.h - 1) drawWaterfall(ctx, px, by + h, time);
         } else {
           ctx.strokeStyle = 'rgba(27,42,58,0.14)';
@@ -430,8 +498,26 @@ function drawDiorama(ctx, g, time) {
         for (let x = 0; x < g.w; x += 1) {
           const lift = LIFT[tileAt(g, x, y - 1)] ?? 0;
           if (lift <= 0) continue;
-          ctx.fillStyle = 'rgba(27, 42, 58, 0.2)';
-          ctx.fillRect(bx + x * T + 4, by + y * T, T, lift * 0.7 + 4);
+          const ao = ctx.createLinearGradient(0, by + y * T, 0, by + y * T + lift + 10);
+          ao.addColorStop(0, 'rgba(27, 42, 58, 0.30)');
+          ao.addColorStop(1, 'rgba(27, 42, 58, 0)');
+          ctx.fillStyle = ao;
+          ctx.fillRect(bx + x * T + 4, by + y * T, T, lift + 10);
+        }
+      }
+      if (!raised) {
+        // Soft ambient occlusion where flat ground meets the side of a hill or cliff block in this row.
+        for (let x = 0; x < g.w; x += 1) {
+          if ((LIFT[tileAt(g, x, y)] ?? 0) !== 0) continue;
+          for (const dir of [-1, 1]) {
+            if (x + dir < 0 || x + dir >= g.w || (LIFT[tileAt(g, x + dir, y)] ?? 0) <= 0) continue;
+            const ex = bx + (dir < 0 ? x : x + 1) * T;
+            const ao = ctx.createLinearGradient(ex, 0, ex - dir * 16, 0);
+            ao.addColorStop(0, `rgba(27, 42, 58, ${dir < 0 ? 0.30 : 0.16})`);
+            ao.addColorStop(1, 'rgba(27, 42, 58, 0)');
+            ctx.fillStyle = ao;
+            ctx.fillRect(Math.min(ex, ex - dir * 16), by + y * T, 16, T);
+          }
         }
       }
     }
@@ -448,6 +534,43 @@ function drawDiorama(ctx, g, time) {
   vig.addColorStop(1, 'rgba(40, 30, 60, 0.16)');
   ctx.fillStyle = vig;
   ctx.fillRect(bx, by - 30, w, h + 30);
+}
+
+/** Where shallows meet land: a thin sand rim and a light foam line just inside the water, rounded at the corners. */
+function drawShore(ctx, g, x, y, px, py) {
+  const T = LAYOUT.tile;
+  const wet = (id) => id === 'water' || id === 'ice';
+  const open = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    return nx >= 0 && ny >= 0 && nx < g.w && ny < g.h && !wet(tileAt(g, nx, ny));
+  });
+  const sides = [[px, py, px + T, py], [px + T, py, px + T, py + T], [px + T, py + T, px, py + T], [px, py + T, px, py]];
+  const inset = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+  ctx.save();
+  ctx.lineCap = 'round';
+  sides.forEach(([x0, y0, x1, y1], i) => {
+    if (!open[i]) return;
+    const [ix, iy] = inset[i];
+    ctx.strokeStyle = '#e8d49a';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x0 + ix * 3, y0 + iy * 3);
+    ctx.lineTo(x1 + ix * 3, y1 + iy * 3);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    const wob = (t) => Math.sin(t * 0.35 + x * 2 + y) * 1.5;
+    for (let t = 0; t <= 8; t += 1) {
+      const fx = x0 + ((x1 - x0) * t) / 8 + ix * (8 + wob(t));
+      const fy = y0 + ((y1 - y0) * t) / 8 + iy * (8 + wob(t));
+      if (t === 0) ctx.moveTo(fx, fy);
+      else ctx.lineTo(fx, fy);
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
 }
 
 /** Shallows spilling over the slab's front edge. */

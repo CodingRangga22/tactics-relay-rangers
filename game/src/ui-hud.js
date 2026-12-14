@@ -12,6 +12,9 @@ export const RULE_TEXT = 'EVERY ACTION HANDS THE NEXT ALLY A BONUS';
 
 /** The turn-order portraits stop here; the relay chain box sits to the right. */
 const ORDER_RIGHT = 852;
+/** Panel cards: a warm cream with a muted 2.5 px outline (titles and key numbers keep their full contrast). */
+const CARD = '#fff7e6';
+const CARD_EDGE = '#a8916c';
 
 export function roundRect(ctx, x, y, w, h, r, fill, stroke, lw = 3) {
   ctx.beginPath();
@@ -54,10 +57,10 @@ export function bigText(ctx, value, x, y, size, fill, align = 'left', outline = 
 
 /** Logo plus the one-sentence rule as a yellow ribbon. */
 export function drawTitleBar(ctx) {
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = CARD;
   ctx.fillRect(0, 0, LAYOUT.W, 46);
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 46, LAYOUT.W, 3);
+  ctx.fillStyle = CARD_EDGE;
+  ctx.fillRect(0, 46, LAYOUT.W, 2);
   bigText(ctx, 'RELAY RANGERS', 16, 35, 30, '#ffd23d');
   roundRect(ctx, 284, 5, 982, 36, 18, '#ffd23d', INK, 3);
   text(ctx, `RULE: ${RULE_TEXT}`, 775, 32, 24, INK, 'center', 900);
@@ -127,7 +130,7 @@ export function drawChainBox(ctx, battle, pulse = 0) {
   const relay = battle.relay;
   const chain = relay ? relay.chain : 0;
   const boosted = chain >= CHAIN_BOOST_AT;
-  roundRect(ctx, x, y, w, h, 14, pulse > 0 ? '#fff3b8' : '#ffffff', INK, 4 + pulse * 3);
+  roundRect(ctx, x, y, w, h, 14, pulse > 0 ? '#fff3b8' : CARD, CARD_EDGE, 2.5 + pulse * 3);
   text(ctx, 'RELAY CHAIN', x + 14, y + 21, 15, '#34506b', 'left', 900);
   const big = `x${chain}`;
   const size = 40 + pulse * 8;
@@ -154,7 +157,7 @@ export function drawForecastCard(ctx, f, title, nextIn = null) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY + 94;
   const w = LAYOUT.panelW;
-  roundRect(ctx, x, y, w, 156, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, w, 156, 12, CARD, CARD_EDGE, 2.5);
   roundRect(ctx, x + 2, y + 2, w - 4, 28, 10, '#ffd23d', null);
   text(ctx, fitText(ctx, `FORECAST · ${title}`, w - 24, 16, 900), x + 12, y + 22, 16, INK, 'left', 900);
   const hitColor = f.hit >= 70 ? '#14804a' : f.hit >= 45 ? '#b86e00' : '#c8321f';
@@ -232,7 +235,7 @@ export function drawObjectiveCard(ctx, battle) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY;
   const o = objectiveLabel(battle);
-  roundRect(ctx, x, y, LAYOUT.panelW, 86, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, 86, 12, CARD, CARD_EDGE, 2.5);
   text(ctx, `OBJECTIVE · ${battle.mission.name.toUpperCase()}`, x + 16, y + 24, 15, '#34506b', 'left', 900);
   ctx.font = `900 24px ${FONT}`;
   const w = ctx.measureText(o.status).width + 26;
@@ -246,7 +249,7 @@ export function drawObjectiveCard(ctx, battle) {
 export function drawUnitCard(ctx, battle, unit, bonus, heldRelay) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY + 94;
-  roundRect(ctx, x, y, LAYOUT.panelW, 156, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, 156, 12, CARD, CARD_EDGE, 2.5);
   if (!unit) return;
   const enemy = unit.team === 'enemy';
   roundRect(ctx, x + 12, y + 12, 86, 104, 10, enemy ? '#ffe1da' : '#e3efff', enemy ? ENEMY_RING : ALLY_RING, 3);
@@ -278,7 +281,7 @@ export function drawUnitCard(ctx, battle, unit, bonus, heldRelay) {
 export function drawAbilityList(ctx, unit, selectedId, cooldowns) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY + 258;
-  roundRect(ctx, x, y, LAYOUT.panelW, 140, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, 140, 12, CARD, CARD_EDGE, 2.5);
   if (!unit || unit.team !== 'ally') {
     text(ctx, 'ENEMY TURN', x + LAYOUT.panelW / 2, y + 70, 26, '#c8321f', 'center', 900);
     text(ctx, 'red marks = where each foe strikes next', x + LAYOUT.panelW / 2, y + 98, 15, '#34506b', 'center', 800);
@@ -288,7 +291,7 @@ export function drawAbilityList(ctx, unit, selectedId, cooldowns) {
     const ry = y + 6 + i * 44;
     const sel = a.id === selectedId;
     const cd = cooldowns?.[a.id] ?? 0;
-    roundRect(ctx, x + 8, ry, LAYOUT.panelW - 16, 42, 8, sel ? '#fff3b8' : '#f4f8fc', sel ? INK : '#c5d3e0', sel ? 3 : 2);
+    roundRect(ctx, x + 8, ry, LAYOUT.panelW - 16, 42, 8, sel ? '#fff3b8' : '#fbf1dc', sel ? '#8a6a3a' : '#e0cfab', sel ? 2.5 : 2);
     roundRect(ctx, x + 14, ry + 7, 28, 28, 6, INK, null);
     text(ctx, String(i + 1), x + 28, ry + 28, 18, '#ffffff', 'center', 900);
     text(ctx, a.name, x + 52, ry + 20, 18, cd ? '#8a99a8' : INK, 'left', 900);
@@ -306,7 +309,7 @@ export function drawLog(ctx, battle) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY + 406;
   const h = 190;
-  roundRect(ctx, x, y, LAYOUT.panelW, h, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, h, 12, CARD, CARD_EDGE, 2.5);
   text(ctx, 'BATTLE LOG', x + 14, y + 22, 14, '#34506b', 'left', 900);
   const rows = [];
   const recent = battle.log.slice(-7);
@@ -339,7 +342,7 @@ export function drawKeyHints(ctx, muted) {
 export function drawTerrainLegend(ctx, drawTile) {
   const x = LAYOUT.panelX;
   const y = LAYOUT.boardY + 94;
-  roundRect(ctx, x, y, LAYOUT.panelW, 298, 12, '#ffffff', INK, 4);
+  roundRect(ctx, x, y, LAYOUT.panelW, 298, 12, CARD, CARD_EDGE, 2.5);
   text(ctx, 'TERRAIN (L to close)', x + 14, y + 22, 14, '#34506b', 'left', 900);
   PLAN_TERRAINS.forEach((id, i) => {
     const t = TERRAIN[id];
