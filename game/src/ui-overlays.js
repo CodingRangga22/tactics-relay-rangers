@@ -108,23 +108,35 @@ function pill(ctx, x, y, w, h, fill, stroke, lw = 2.5) {
  */
 /** The "6!" damage pill of each enemy strike, tucked into the target tile's top-right corner (drawn over units). */
 export function drawIntentBadges(ctx, battle, intents) {
-  // One badge per target tile: two foes on the same ally read "3+2".
+  // One badge per target: a warning sign and the total damage coming ("5", two foes 3 and 2 read "5").
   const byTile = new Map();
   for (const intent of shownIntents(battle, intents)) {
     const key = intent.tiles[0].join(',');
-    byTile.set(key, [...(byTile.get(key) ?? []), intent]);
+    byTile.set(key, (byTile.get(key) ?? 0) + intent.dmg);
   }
-  for (const group of byTile.values()) {
-    const [px, py] = tileToScreen(group[0].tiles[0][0], group[0].tiles[0][1]);
-    const label = group.map((i) => i.dmg).join('+');
+  for (const [key, total] of byTile) {
+    const [tx, ty] = key.split(',').map(Number);
+    const [px, py] = tileToScreen(tx, ty);
+    const label = String(total);
     ctx.font = `900 16px ${FONT}`;
-    const w = ctx.measureText(label).width + 12;
+    const w = ctx.measureText(label).width + 30;
     // At the struck figure's upper-right, beside its head (never on the HP bar or another unit's body).
     const bx = px + T / 2 + 13;
-    pill(ctx, bx, py + 12, w, 21, '#e8432e', '#ffffff', 2);
+    const by = py + 12;
+    pill(ctx, bx, by, w, 21, '#e8432e', '#ffffff', 2);
+    ctx.beginPath();
+    ctx.moveTo(bx + 12, by + 4);
+    ctx.lineTo(bx + 19, by + 17);
+    ctx.lineTo(bx + 5, by + 17);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd23d';
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.fillRect(bx + 11, by + 8, 2, 5);
+    ctx.fillRect(bx + 11, by + 14, 2, 2);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.fillText(label, bx + w / 2, py + 28);
+    ctx.fillText(label, bx + 21 + (w - 21) / 2 - 2, by + 16);
   }
 }
 
@@ -137,15 +149,15 @@ export function shownIntents(battle, intents) {
 }
 
 /** A curved arrow from (x0, y0) to (x1, y1) bowing up by `bow`; returns the curve's midpoint. */
-function curvedArrow(ctx, x0, y0, x1, y1, bow, color, width, head) {
+function curvedArrow(ctx, x0, y0, x1, y1, bow, color, width, head, outline = null, skew = 0) {
   // Bow sideways from the straight line (towards the top of the screen, or left for a vertical line).
   const len = Math.hypot(x1 - x0, y1 - y0) || 1;
   let nx = (y1 - y0) / len;
   let ny = -(x1 - x0) / len;
   if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
   if (bow < 0) { nx = -nx; ny = -ny; bow = -bow; }
-  const cx = (x0 + x1) / 2 + nx * bow;
-  const cy = (y0 + y1) / 2 + ny * bow;
+  const cx = (x0 + x1) / 2 + nx * bow + ((x1 - x0) / len) * skew;
+  const cy = (y0 + y1) / 2 + ny * bow + ((y1 - y0) / len) * skew;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.quadraticCurveTo(cx, cy, x1, y1);
@@ -161,6 +173,12 @@ function curvedArrow(ctx, x0, y0, x1, y1, bow, color, width, head) {
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
+  if (outline) {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
   return [0.25 * x0 + 0.5 * cx + 0.25 * x1, 0.25 * y0 + 0.5 * cy + 0.25 * y1];
 }
 
@@ -175,88 +193,68 @@ function standPoint(u, positionOf) {
  * bonus (the last 2 links; one arrow per RELAY line in the log), above tiles and below units. Returns the
  * label pills to draw over the units ({x, y, label}).
  */
-export function drawRelayLinks(ctx, battle, positionOf) {
+export function drawRelayLinks(ctx, battle, positionOf, avoid = []) {
   const chain = battle.relay ? battle.relay.chain : 0;
   if (!chain) return [];
-  const pills = [];
-  const occupied = new Set(battle.units.filter((u) => u.alive).map((u) => `${u.x},${u.y}`));
-  // A screen point is crowded when a figure stands on its tile or on the tile below (figures rise into the row behind).
-  const crowded = (x, y) => {
-    const tx = Math.floor((x - LAYOUT.boardX) / T);
-    const ty = Math.floor((y - LAYOUT.boardY) / T);
-    return occupied.has(`${tx},${ty}`) || occupied.has(`${tx},${ty + 1}`);
-  };
-  const along = (a, b, bow, t) => {
+  // Each unit's real screen box (lift included): HP bar and number above the head down to the ring under the feet.
+  const boxes = battle.units.filter((u) => u.alive).map((u) => {
+    const [px, py] = positionOf ? positionOf(u) : tileToScreen(u.x, u.y);
+    return u.boss ? [px - 40, py - 80, px + T + 40, py + T + 16] : [px - 6, py - 26, px + T + 6, py + T + 12];
+  });
+  const bx0 = LAYOUT.boardX;
+  const by0 = LAYOUT.boardY;
+  const crowded = (x, y) => x < bx0 || x > bx0 + 13 * T || y < by0 || y > by0 + 9 * T
+    || boxes.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+  // The pill's whole box (and an 8 px margin) must be clear of figures and HP bars.
+  const inAvoid = (x, y, m = 0) => avoid.some((r) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m && y < r.y1 + m);
+  const pillCrowded = (x, y) => [-48, -24, 0, 24, 48].some((dx) => [-27, 0, 27].some((dy) => crowded(x + dx, y + dy) || inAvoid(x + dx, y + dy, 8)));
+  const along = (a, b, bow, t, skew = 0) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     let nx = (b[1] - a[1]) / len;
     let ny = -(b[0] - a[0]) / len;
     if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
     if (bow < 0) { nx = -nx; ny = -ny; }
-    const cx = (a[0] + b[0]) / 2 + nx * Math.abs(bow);
-    const cy = (a[1] + b[1]) / 2 + ny * Math.abs(bow);
+    const cx = (a[0] + b[0]) / 2 + nx * Math.abs(bow) + ((b[0] - a[0]) / len) * skew;
+    const cy = (a[1] + b[1]) / 2 + ny * Math.abs(bow) + ((b[1] - a[1]) / len) * skew;
     const u = 1 - t;
     return [u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]];
   };
-  const blocked = (a, b, bow) => [0.2, 0.35, 0.5, 0.65, 0.8].filter((t) => crowded(...along(a, b, bow, t))).length;
-  battle.chainLinks.slice(-Math.min(chain, 2)).forEach((link) => {
+  const samples = (a, b, bow, skew) => [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((t) => along(a, b, bow, t, skew));
+  const drawn = [];
+  const pills = [];
+  for (const link of battle.chainLinks.slice(-Math.min(chain, 2))) {
     const from = battle.units.find((u) => u.id === link.fromId && u.alive);
     const to = battle.units.find((u) => u.id === link.toId && u.alive);
-    if (!from || !to || from === to) return;
+    if (!from || !to || from === to) continue;
     const [x0, y0] = standPoint(from, positionOf);
     const [x1, y1] = standPoint(to, positionOf);
     const d = Math.hypot(x1 - x0, y1 - y0);
     const ux = (x1 - x0) / d;
     const uy = (y1 - y0) / d;
     const a = [x0 + ux * 24, y0 + uy * 24];
-    const b = [x1 - ux * 34, y1 - uy * 34];
-    // Short hops bow wide so the arc clears the two figures; each arrow bows to the side that crosses fewer units.
-    const size = d < 110 ? 62 : Math.min(46, 14 + d * 0.16);
-    const bow = blocked(a, b, -size) < blocked(a, b, size) ? -size : size;
-    ctx.save();
-    curvedArrow(ctx, a[0], a[1], b[0], b[1], bow, 'rgba(255, 214, 64, 0.38)', 12, 20);
-    curvedArrow(ctx, a[0], a[1], b[0], b[1], bow, '#ffbf1a', 4, 14);
-    ctx.restore();
-    // The pill sits on the free-est point of the curve, near its middle.
-    const ts = [0.5, 0.4, 0.6, 0.3, 0.7];
-    const nearPill = (x, y) => pills.some((p) => Math.abs(p.x - x) < 78 && Math.abs(p.y - y) < 26);
-    const pillCrowded = (x, y) => crowded(x - 34, y) || crowded(x, y) || crowded(x + 34, y);
-    const label = link.label.replace(' BOOSTED', '');
-    const t = ts.find((v) => !pillCrowded(...along(a, b, bow, v)) && !nearPill(...along(a, b, bow, v)));
-    if (t !== undefined) {
-      const [mx, my] = along(a, b, bow, t);
-      pills.push({ x: mx, y: my, label });
-      return;
-    }
-    // A tight cluster hides the whole arc: hang the pill on the nearest free tile with a short gold leader.
-    const [mx, my] = along(a, b, bow, 0.5);
-    const mtx = Math.floor((mx - LAYOUT.boardX) / T);
-    const mty = Math.floor((my - LAYOUT.boardY) / T);
+    const b = [x1 - ux * 40, y1 - uy * 40];
+    // Pick the bend (side and depth) whose midpoint pill is clear and whose curve stays apart from the other arrow.
     let best = null;
-    for (let dy = -2; dy <= 2; dy += 1) {
-      for (let dx = -2; dx <= 2; dx += 1) {
-        const tx = mtx + dx;
-        const ty = mty + dy;
-        if (tx < 0 || ty < 0 || tx >= 13 || ty >= 9) continue;
-        const cx = LAYOUT.boardX + tx * T + T / 2;
-        const cy = LAYOUT.boardY + ty * T + T / 2;
-        if (pillCrowded(cx, cy) || nearPill(cx, cy)) continue;
-        const dist = Math.hypot(cx - mx, cy - my);
-        if (!best || dist < best.dist) best = { x: cx, y: cy, dist };
+    // (A quadratic curve's midpoint sits half the bend depth from the straight line.)
+    for (const size of [Math.min(46, 14 + d * 0.16), 70, 100, 140, 180, 220, 260, 300]) {
+      for (const [sign, skew] of [[1, 0], [-1, 0], [1, -70], [1, 70], [-1, -70], [-1, 70]]) {
+        const bow = size * sign;
+        const mid = along(a, b, bow, 0.5, skew);
+        const pts = samples(a, b, bow, skew);
+        const near = drawn.some((o) => o.pts.some((p) => pts.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 18)))
+          || pills.some((p) => Math.abs(p.x - mid[0]) < 96 && Math.abs(p.y - mid[1]) < 32);
+        const score = (pillCrowded(...mid) ? 100 : 0) + (near ? 50 : 0) + pts.filter((p) => crowded(...p) || inAvoid(...p)).length * 2 + size / 12 + (skew ? 3 : 0);
+        if (!best || score < best.score) best = { score, bow, mid, pts, skew };
       }
     }
-    const spot = best ?? { x: mx, y: my };
     ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#ffbf1a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(spot.x, spot.y);
-    ctx.lineTo(mx, my);
-    ctx.stroke();
+    curvedArrow(ctx, a[0], a[1], b[0], b[1], best.bow, 'rgba(255, 214, 64, 0.38)', 12, 26, null, best.skew);
+    curvedArrow(ctx, a[0], a[1], b[0], b[1], best.bow, '#ffbf1a', 4, 18, INK, best.skew);
     ctx.restore();
-    pills.push({ x: spot.x, y: spot.y, label });
-  });
-  // Pills stay under the figures too, so a label never covers a unit.
+    drawn.push(best);
+    pills.push({ x: best.mid[0], y: best.mid[1], label: link.label.replace(' BOOSTED', '') });
+  }
+  // Each pill sits exactly on its own curve's midpoint; pills stay under the figures too.
   drawRelayPills(ctx, pills);
   return pills;
 }
@@ -308,6 +306,8 @@ export function drawIntentMarkers(ctx, battle, intents) {
       }
       const [tx, ty] = intent.tiles[0];
       if (tx === enemy.x && ty === enemy.y) continue;
+      // Short arrows only: a foe more than 5 tiles from its target is told by its badge and mark alone.
+      if (Math.abs(tx - enemy.x) + Math.abs(ty - enemy.y) > 5) continue;
       const [px, py] = tileToScreen(tx, ty);
       const x0 = ex + T / 2;
       const y0 = ey + T * 0.45;

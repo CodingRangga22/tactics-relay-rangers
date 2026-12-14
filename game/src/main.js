@@ -6,7 +6,7 @@ import { ABILITIES, relayKindOfAbility } from './abilities.js';
 import { activeUnit, createBattle, drainEvents } from './battle-engine.js';
 import { createAudio } from './audio.js';
 import { applyUpgrade, createCampaign, loadCampaign, markCleared, missionUnlocked, offerUpgrades, saveCampaign, squadFor } from './campaign.js';
-import { createEffects, drawEffects, unitScreenPos, updateEffects } from './effects.js';
+import { floaterBoxes, createEffects, drawEffects, unitScreenPos, updateEffects } from './effects.js';
 import { createInput } from './input.js';
 import { MISSIONS } from './missions.js';
 import { mixSeed } from './random.js';
@@ -58,7 +58,7 @@ export function drawBattleScreen(c, app) {
   if (v.attackTiles.length) drawAttackOverlay(c, v.attackTiles, v.friendlyRange, v.moveTiles);
   drawZoneOutline(c, b);
   drawIntentMarkers(c, b, v.intents);
-  drawRelayLinks(c, b, (u) => unitScreenPos(fx, u));
+  drawRelayLinks(c, b, (u) => unitScreenPos(fx, u), floaterBoxes(fx));
   drawPathPreview(c, v.path);
   drawUnits(c, b, (u) => unitScreenPos(fx, u), v.active?.id);
   drawIntentBadges(c, b, v.intents);

@@ -116,6 +116,20 @@ export function drawEffects(ctx, fx) {
   }
 }
 
+/** Screen boxes of the MISS + reason labels now floating, so board labels can keep clear of them. */
+export function floaterBoxes(fx) {
+  return fx.floaters.filter((f) => f.t >= 0).map((f) => {
+    const [px, py] = tileToScreen(f.x, f.y);
+    const y = py - (f.high ? 70 : 10) - (f.kind === 'miss' ? T : 0) - Math.min(1, f.t / f.life) * 10;
+    if (f.kind !== 'miss') {
+      const half = f.label.length * 18 + 8;
+      return { x0: px + T / 2 - half, y0: y - 52, x1: px + T / 2 + half, y1: y + 8 };
+    }
+    const half = f.reason ? Math.max(70, f.reason.length * 5.6 + 8) : 70;
+    return { x0: px + T / 2 - half, y0: y - 46 - (f.reason ? 49 : 0), x1: px + T / 2 + half, y1: y + 6 };
+  });
+}
+
 /** One floating number; `f.t` is its age in seconds (shots freeze it at a chosen age). */
 export function drawFloater(ctx, f) {
   const [px, py] = tileToScreen(f.x, f.y);
