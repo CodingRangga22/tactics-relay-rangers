@@ -21,13 +21,14 @@ function path(ctx, pts) {
 
 /** While true, shapes draw as one solid dark halo (a thick outline pass under the coloured pass). */
 let haloPass = 0;
+let haloColor = INK;
 
 function finish(ctx, fill, stroke, width) {
   if (haloPass) {
-    ctx.fillStyle = INK;
+    ctx.fillStyle = haloColor;
     ctx.fill();
     ctx.lineWidth = width + haloPass;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = haloColor;
     ctx.stroke();
     return;
   }
@@ -113,16 +114,16 @@ const SHAPES = {
     ctx.beginPath();
     ctx.arc(10 * k, -6 * k, 22 * k, -1.25, 1.25);
     ctx.lineWidth = 4.5 * k + haloPass;
-    ctx.strokeStyle = haloPass ? INK : ink;
+    ctx.strokeStyle = haloPass ? haloColor : ink;
     ctx.stroke();
-    stick(ctx, k, 10 + Math.cos(-1.25) * 22, -6 + Math.sin(-1.25) * 22, 10 + Math.cos(1.25) * 22, -6 + Math.sin(1.25) * 22, haloPass ? INK : ink, 1.5);
+    stick(ctx, k, 10 + Math.cos(-1.25) * 22, -6 + Math.sin(-1.25) * 22, 10 + Math.cos(1.25) * 22, -6 + Math.sin(1.25) * 22, haloPass ? haloColor : ink, 1.5);
   },
   cross(ctx, k, fill, ink, accent) {
     figure(ctx, k, fill, ink, { wide: 1.15 });
     ctx.beginPath();
     ctx.arc(0, -25 * k, 9 * k, Math.PI, 0);
     finish(ctx, accent, ink, 2.5 * k);
-    stick(ctx, k, 20, 16, 20, -30, haloPass ? INK : ink, 3);
+    stick(ctx, k, 20, 16, 20, -30, haloPass ? haloColor : ink, 3);
     path(ctx, [[16 * k, -40 * k], [24 * k, -40 * k], [24 * k, -36 * k], [28 * k, -36 * k], [28 * k, -28 * k], [24 * k, -28 * k], [24 * k, -24 * k], [16 * k, -24 * k], [16 * k, -28 * k], [12 * k, -28 * k], [12 * k, -36 * k], [16 * k, -36 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
     path(ctx, [[-3 * k, -9 * k], [3 * k, -9 * k], [3 * k, -5 * k], [7 * k, -5 * k], [7 * k, 1 * k], [3 * k, 1 * k], [3 * k, 5 * k], [-3 * k, 5 * k], [-3 * k, 1 * k], [-7 * k, 1 * k], [-7 * k, -5 * k], [-3 * k, -5 * k]]);
@@ -154,7 +155,7 @@ const SHAPES = {
     figure(ctx, k, fill, ink);
     path(ctx, [[-12 * k, -28 * k], [0, -42 * k], [12 * k, -28 * k]]);
     finish(ctx, accent, ink, 3 * k);
-    stick(ctx, k, -20, 16, -20, -30, haloPass ? INK : ink, 3.5);
+    stick(ctx, k, -20, 16, -20, -30, haloPass ? haloColor : ink, 3.5);
     path(ctx, [[-20 * k, -46 * k], [-13 * k, -36 * k], [-20 * k, -26 * k], [-27 * k, -36 * k]]);
     finish(ctx, '#bdf3ff', ink, 2.5 * k);
   },
@@ -172,14 +173,14 @@ const SHAPES = {
     figure(ctx, k, fill, ink);
     path(ctx, [[-10 * k, -30 * k], [10 * k, -30 * k], [7 * k, -36 * k], [-7 * k, -36 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
-    stick(ctx, k, 18, 16, 18, -46, haloPass ? INK : ink, 3.5);
+    stick(ctx, k, 18, 16, 18, -46, haloPass ? haloColor : ink, 3.5);
     path(ctx, [[18 * k, -46 * k], [38 * k, -40 * k], [18 * k, -32 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
   },
   // Raiders: each kind has its own body shape (not just a different arm), so they read apart in greyscale.
   horns(ctx, k, fill, ink, accent) {
     // Horned humanoid with a big axe.
-    stick(ctx, k, 14, 14, 24, -40, haloPass ? INK : ink, 4);
+    stick(ctx, k, 14, 14, 24, -40, haloPass ? haloColor : ink, 4);
     figure(ctx, k, fill, ink, { wide: 1.15, square: true });
     for (const s of [-1, 1]) {
       path(ctx, [[s * 6 * k, -31 * k], [s * 24 * k, -46 * k], [s * 18 * k, -34 * k], [s * 10 * k, -27 * k]]);
@@ -201,22 +202,22 @@ const SHAPES = {
     finish(ctx, fill, ink, 3 * k);
     circle(ctx, -3 * k, -15 * k, 3.5 * k);
     finish(ctx, '#ff5a3d', '#ff5a3d', 1);
-    stick(ctx, k, 8, -10, 22, -50, haloPass ? INK : ink, 4);
-    stick(ctx, k, 22, -50, 32, -40, haloPass ? INK : ink, 2);
+    stick(ctx, k, 8, -10, 22, -50, haloPass ? haloColor : ink, 4);
+    stick(ctx, k, 22, -50, 32, -40, haloPass ? haloColor : ink, 2);
     circle(ctx, 33 * k, -37 * k, 6 * k);
     finish(ctx, accent, ink, 2.5 * k);
   },
   ram(ctx, k, fill, ink, accent) {
-    // Wide low tank on treads with a big front ram.
-    path(ctx, [[-34 * k, 6 * k], [30 * k, 6 * k], [34 * k, 11 * k], [30 * k, 17 * k], [-34 * k, 17 * k], [-38 * k, 11 * k]]);
+    // Wide low tank on treads with a short front ram; the whole body stays inside 1.1 tiles.
+    path(ctx, [[-25 * k, 6 * k], [19 * k, 6 * k], [22 * k, 11 * k], [19 * k, 17 * k], [-25 * k, 17 * k], [-28 * k, 11 * k]]);
     finish(ctx, '#2a2630', ink, 3 * k);
-    path(ctx, [[-32 * k, 6 * k], [-28 * k, -18 * k], [22 * k, -18 * k], [28 * k, 6 * k]]);
+    path(ctx, [[-24 * k, 6 * k], [-21 * k, -18 * k], [14 * k, -18 * k], [18 * k, 6 * k]]);
     finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[-14 * k, -18 * k], [-10 * k, -32 * k], [8 * k, -32 * k], [12 * k, -18 * k]]);
+    path(ctx, [[-12 * k, -18 * k], [-9 * k, -27 * k], [6 * k, -27 * k], [9 * k, -18 * k]]);
     finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[-6 * k, -27 * k], [6 * k, -27 * k], [6 * k, -23 * k], [-6 * k, -23 * k]]);
+    path(ctx, [[-6 * k, -24 * k], [4 * k, -24 * k], [4 * k, -21 * k], [-6 * k, -21 * k]]);
     finish(ctx, '#ff5a3d', '#ff5a3d', 1);
-    path(ctx, [[24 * k, -22 * k], [34 * k, -22 * k], [46 * k, -14 * k], [40 * k, -6 * k], [46 * k, 2 * k], [34 * k, 10 * k], [24 * k, 10 * k]]);
+    path(ctx, [[16 * k, -20 * k], [22 * k, -20 * k], [28 * k, -12 * k], [25 * k, -6 * k], [28 * k, 0], [22 * k, 8 * k], [16 * k, 8 * k]]);
     finish(ctx, accent, ink, 3 * k);
   },
   wrench(ctx, k, fill, ink, accent) {
@@ -227,14 +228,14 @@ const SHAPES = {
     }
     path(ctx, [[-30 * k, -30 * k], [-8 * k, -34 * k], [-6 * k, 2 * k], [-28 * k, 4 * k]]);
     finish(ctx, accent, ink, 3 * k);
-    stick(ctx, k, -24, -32, -28, -46, haloPass ? INK : ink, 2.5);
+    stick(ctx, k, -24, -32, -28, -46, haloPass ? haloColor : ink, 2.5);
     path(ctx, [[-12 * k, 8 * k], [-14 * k, -14 * k], [4 * k, -22 * k], [16 * k, -10 * k], [14 * k, 8 * k]]);
     finish(ctx, fill, ink, 3 * k);
     path(ctx, [[6 * k, -30 * k], [22 * k, -30 * k], [22 * k, -14 * k], [6 * k, -14 * k]]);
     finish(ctx, fill, ink, 3 * k);
     path(ctx, [[12 * k, -25 * k], [20 * k, -25 * k], [20 * k, -21 * k], [12 * k, -21 * k]]);
     finish(ctx, '#6be07a', '#6be07a', 1);
-    stick(ctx, k, 16, 0, 30, -16, haloPass ? INK : ink, 4.5);
+    stick(ctx, k, 16, 0, 30, -16, haloPass ? haloColor : ink, 4.5);
     path(ctx, [[26 * k, -18 * k], [28 * k, -28 * k], [32 * k, -22 * k], [36 * k, -26 * k], [38 * k, -16 * k], [30 * k, -12 * k]]);
     finish(ctx, '#d9dde6', ink, 2.5 * k);
   },
@@ -252,7 +253,7 @@ const SHAPES = {
     ctx.moveTo(0, -40 * k);
     ctx.quadraticCurveTo(4 * k, -52 * k, 14 * k, -50 * k);
     ctx.lineWidth = 3 * k + haloPass;
-    ctx.strokeStyle = haloPass ? INK : ink;
+    ctx.strokeStyle = haloPass ? haloColor : ink;
     ctx.stroke();
     circle(ctx, 16 * k, -51 * k, 5 * k);
     finish(ctx, '#ffd23a', ink, 2 * k);
@@ -263,7 +264,7 @@ const SHAPES = {
     ctx.beginPath();
     ctx.arc(-8 * k, -20 * k, 11 * k, Math.PI * 1.1, Math.PI * 1.45);
     ctx.lineWidth = 3 * k;
-    ctx.strokeStyle = haloPass ? INK : 'rgba(255,255,255,0.35)';
+    ctx.strokeStyle = haloPass ? haloColor : 'rgba(255,255,255,0.35)';
     if (!haloPass) ctx.stroke();
   },
   tower(ctx, k, fill, ink, accent) {
@@ -285,7 +286,7 @@ const SHAPES = {
   },
   plume(ctx, k, fill, ink, accent) {
     // Tall captain with a plumed helm, a cape and a banner on a pole.
-    stick(ctx, k, -24, 16, -24, -56, haloPass ? INK : ink, 3.5);
+    stick(ctx, k, -24, 16, -24, -56, haloPass ? haloColor : ink, 3.5);
     path(ctx, [[-24 * k, -56 * k], [-44 * k, -52 * k], [-38 * k, -44 * k], [-44 * k, -36 * k], [-24 * k, -38 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
     ctx.save();
@@ -353,6 +354,13 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   if (opts.faded) ctx.globalAlpha = 0.55;
   const shape = SHAPES[SHAPE_OF[kind]] ?? (enemy ? SHAPES.horns : SHAPES.shield);
   // A thick dark halo first, so every silhouette reads at thumbnail size and in greyscale.
+  // A 2 px light rim outside the dark outline keeps stacked figures (one row behind another) apart.
+  if (!opts.noBase) {
+    haloColor = 'rgba(255, 255, 255, 0.9)';
+    haloPass = Math.max(2, 3.6 * k) + 4;
+    shape(ctx, k, fill, ink, accent);
+  }
+  haloColor = INK;
   haloPass = Math.max(2, 3.6 * k);
   shape(ctx, k, fill, ink, accent);
   haloPass = 0;

@@ -557,7 +557,11 @@ export function drawStatusIcon(ctx, x, y, id, r = 8) {
 export function drawUnits(ctx, battle, positionOf, activeId) {
   const units = battle.units.filter((u) => u.alive).sort((a, b) => a.y - b.y || a.x - b.x);
   for (const u of units) drawUnit(ctx, u, { pos: positionOf ? positionOf(u) : null, active: u.id === activeId });
-  for (const u of units) drawUnitHud(ctx, u, positionOf ? positionOf(u) : null);
+}
+
+/** Every unit's HP bar, number and status icons: the top layer, over props, badges and the cursor. */
+export function drawUnitHuds(ctx, battle, positionOf) {
+  for (const u of battle.units.filter((v) => v.alive)) drawUnitHud(ctx, u, positionOf ? positionOf(u) : null);
 }
 
 export { ACCENTS };

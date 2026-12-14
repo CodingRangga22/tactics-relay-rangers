@@ -12,7 +12,7 @@ import { MISSIONS } from './missions.js';
 import { mixSeed } from './random.js';
 import { battleView, createBattleController, handleBattleCommand, updateBattleController } from './player-controller.js';
 import { RELAY_KINDS } from './relay-bonus.js';
-import { LAYOUT, drawBackdrop, drawBoard, drawTerrainTile, drawUnits, drawZoneOutline } from './render-board.js';
+import { LAYOUT, drawBackdrop, drawBoard, drawTerrainTile, drawUnitHuds, drawUnits, drawZoneOutline } from './render-board.js';
 import { nextAllyAfterCurrent } from './turn-order.js';
 import { stageShot } from './shots.js';
 import { drawAbilityList, drawChainBox, drawConfirm, drawForecastCard, drawKeyHints, drawRelayPlan, drawLog, drawObjectiveCard, drawTerrainLegend, drawTitleBar, drawTurnOrderBar, drawUnitCard } from './ui-hud.js';
@@ -63,6 +63,7 @@ export function drawBattleScreen(c, app) {
   drawIntentBadges(c, b, v.intents);
   const onActive = v.active && ctl.cursor.x === v.active.x && ctl.cursor.y === v.active.y;
   if (!onActive || v.forecast) drawCursor(c, ctl.cursor.x, ctl.cursor.y, app.time);
+  drawUnitHuds(c, b, (u) => unitScreenPos(fx, u));
   drawEffects(c, fx);
   c.restore();
   drawTurnOrderBar(c, b, relayPreview(ctl));
