@@ -52,14 +52,15 @@ export function playEvents(ctl, events) {
       const attacker = unitById(battle, e.type === 'attack' ? r.attackerId : e.attackerId);
       const tx = e.type === 'attack' ? r.x : r.x;
       const ty = e.type === 'attack' ? r.y : r.y;
+      const high = Boolean(unitById(battle, e.type === 'attack' ? r.targetId : e.targetId)?.boss);
       if (attacker) addTrail(fx, center(attacker.x, attacker.y), center(tx, ty), r.hit ? '#ffffff' : '#c5d3e0');
       if (r.hit) {
-        addFloater(fx, tx, ty, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage', delay);
+        addFloater(fx, tx, ty, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage', delay, null, high);
         addFlash(fx, tx, ty, '#ffffff', delay);
         fx.shake = r.crit || r.killed ? 8 : 4;
         audio.play(r.killed ? 'ko' : r.crit ? 'crit' : 'hit');
       } else {
-        addFloater(fx, tx, ty, 'MISS', 'miss', delay, r.reasonText ?? null);
+        addFloater(fx, tx, ty, 'MISS', 'miss', delay, r.reasonText ?? null, high);
         audio.play('miss');
       }
       delay += 0.25;

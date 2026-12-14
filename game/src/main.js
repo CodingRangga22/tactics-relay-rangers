@@ -55,7 +55,7 @@ export function drawBattleScreen(c, app) {
   if (fx.shake > 0) c.translate(Math.sin(app.time * 70) * fx.shake * 0.5, 0);
   drawBoard(c, b, app.time);
   if (v.moveTiles.length) drawMoveOverlay(c, v.moveTiles);
-  if (v.attackTiles.length) drawAttackOverlay(c, v.attackTiles, v.friendlyRange);
+  if (v.attackTiles.length) drawAttackOverlay(c, v.attackTiles, v.friendlyRange, v.moveTiles);
   drawZoneOutline(c, b);
   drawIntentMarkers(c, b, v.intents);
   drawPathPreview(c, v.path);

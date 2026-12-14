@@ -63,192 +63,193 @@ function drawBase(ctx, team, k) {
   }
 }
 
+/**
+ * A small character: two legs, a torso and a head (round for Rangers, boxy for Raider bots), feet at y = +16k.
+ * `wide` widens the torso, `square` gives a bot head. Props are drawn on top by each class.
+ */
+function figure(ctx, k, fill, ink, opts = {}) {
+  const w = opts.wide ?? 1;
+  for (const s of [-1, 1]) {
+    path(ctx, [[s * 2 * k, 4 * k], [s * 8 * k, 4 * k], [s * 8 * k, 16 * k], [s * 2 * k, 16 * k]]);
+    finish(ctx, fill, ink, 2.5 * k);
+  }
+  path(ctx, [[-11 * w * k, 8 * k], [-13 * w * k, -11 * k], [-6 * k, -14 * k], [6 * k, -14 * k], [13 * w * k, -11 * k], [11 * w * k, 8 * k]]);
+  finish(ctx, fill, ink, 3 * k);
+  if (opts.square) {
+    path(ctx, [[-9 * k, -32 * k], [9 * k, -32 * k], [9 * k, -15 * k], [-9 * k, -15 * k]]);
+    finish(ctx, fill, ink, 3 * k);
+    path(ctx, [[-6 * k, -26 * k], [6 * k, -26 * k], [6 * k, -22 * k], [-6 * k, -22 * k]]);
+    finish(ctx, opts.eye ?? '#ff5a3d', opts.eye ?? '#ff5a3d', 1);
+  } else {
+    circle(ctx, 0, -23 * k, 9 * k);
+    finish(ctx, fill, ink, 3 * k);
+  }
+}
+
+function stick(ctx, k, x1, y1, x2, y2, ink, wdt = 3.5) {
+  ctx.beginPath();
+  ctx.moveTo(x1 * k, y1 * k);
+  ctx.lineTo(x2 * k, y2 * k);
+  ctx.lineWidth = wdt * k + haloPass;
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+}
+
 const SHAPES = {
+  // Rangers
   shield(ctx, k, fill, ink, accent) {
-    path(ctx, [[-11 * k, 16 * k], [-13 * k, -6 * k], [-6 * k, -14 * k], [8 * k, -14 * k], [13 * k, -6 * k], [12 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    circle(ctx, 0, -20 * k, 9 * k);
-    finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[-3 * k, -30 * k], [3 * k, -38 * k], [5 * k, -28 * k]]);
+    figure(ctx, k, fill, ink, { wide: 1.1 });
+    path(ctx, [[-4 * k, -31 * k], [0, -42 * k], [4 * k, -31 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
-    path(ctx, [[-24 * k, -10 * k], [-6 * k, -12 * k], [-5 * k, 6 * k], [-15 * k, 18 * k], [-25 * k, 6 * k]]);
+    path(ctx, [[-27 * k, -14 * k], [-7 * k, -16 * k], [-6 * k, 4 * k], [-17 * k, 17 * k], [-28 * k, 4 * k]]);
     finish(ctx, accent, ink, 3 * k);
-    path(ctx, [[-16 * k, -7 * k], [-14 * k, -7 * k], [-14 * k, 9 * k], [-16 * k, 9 * k]]);
+    path(ctx, [[-18 * k, -10 * k], [-16 * k, -10 * k], [-16 * k, 8 * k], [-18 * k, 8 * k]]);
     finish(ctx, '#ffffff', '#ffffff', 1);
   },
   bow(ctx, k, fill, ink, accent) {
-    path(ctx, [[-9 * k, 16 * k], [-6 * k, -8 * k], [6 * k, -8 * k], [9 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[0, -38 * k], [-11 * k, -8 * k], [11 * k, -8 * k]]);
+    figure(ctx, k, fill, ink);
+    path(ctx, [[0, -42 * k], [-11 * k, -20 * k], [11 * k, -20 * k]]);
     finish(ctx, accent, ink, 3 * k);
     ctx.beginPath();
-    ctx.arc(10 * k, -2 * k, 20 * k, -1.2, 1.2);
-    ctx.lineWidth = 4 * k;
-    ctx.strokeStyle = ink;
+    ctx.arc(10 * k, -6 * k, 22 * k, -1.25, 1.25);
+    ctx.lineWidth = 4.5 * k + haloPass;
+    ctx.strokeStyle = haloPass ? INK : ink;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(10 * k + Math.cos(-1.2) * 20 * k, -2 * k + Math.sin(-1.2) * 20 * k);
-    ctx.lineTo(10 * k + Math.cos(1.2) * 20 * k, -2 * k + Math.sin(1.2) * 20 * k);
-    ctx.lineWidth = 1.5 * k;
-    ctx.stroke();
+    stick(ctx, k, 10 + Math.cos(-1.25) * 22, -6 + Math.sin(-1.25) * 22, 10 + Math.cos(1.25) * 22, -6 + Math.sin(1.25) * 22, haloPass ? INK : ink, 1.5);
   },
   cross(ctx, k, fill, ink, accent) {
-    circle(ctx, 0, 3 * k, 15 * k);
-    finish(ctx, fill, ink, 3 * k);
-    circle(ctx, 0, -19 * k, 9 * k);
-    finish(ctx, fill, ink, 3 * k);
+    figure(ctx, k, fill, ink, { wide: 1.15 });
     ctx.beginPath();
-    ctx.arc(0, -21 * k, 9 * k, Math.PI, 0);
+    ctx.arc(0, -25 * k, 9 * k, Math.PI, 0);
     finish(ctx, accent, ink, 2.5 * k);
-    path(ctx, [[-3.5 * k, -6 * k], [3.5 * k, -6 * k], [3.5 * k, 0], [9.5 * k, 0], [9.5 * k, 7 * k], [3.5 * k, 7 * k], [3.5 * k, 13 * k], [-3.5 * k, 13 * k], [-3.5 * k, 7 * k], [-9.5 * k, 7 * k], [-9.5 * k, 0], [-3.5 * k, 0]]);
-    finish(ctx, accent, ink, 2 * k);
+    stick(ctx, k, 20, 16, 20, -30, haloPass ? INK : ink, 3);
+    path(ctx, [[16 * k, -40 * k], [24 * k, -40 * k], [24 * k, -36 * k], [28 * k, -36 * k], [28 * k, -28 * k], [24 * k, -28 * k], [24 * k, -24 * k], [16 * k, -24 * k], [16 * k, -28 * k], [12 * k, -28 * k], [12 * k, -36 * k], [16 * k, -36 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+    path(ctx, [[-3 * k, -9 * k], [3 * k, -9 * k], [3 * k, -5 * k], [7 * k, -5 * k], [7 * k, 1 * k], [3 * k, 1 * k], [3 * k, 5 * k], [-3 * k, 5 * k], [-3 * k, 1 * k], [-7 * k, 1 * k], [-7 * k, -5 * k], [-3 * k, -5 * k]]);
+    finish(ctx, accent, accent, 1);
   },
   blade(ctx, k, fill, ink, accent) {
-    path(ctx, [[0, -8 * k], [12 * k, 4 * k], [0, 17 * k], [-12 * k, 4 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[0, -30 * k], [8 * k, -19 * k], [0, -9 * k], [-8 * k, -19 * k]]);
-    finish(ctx, fill, ink, 3 * k);
     for (const s of [-1, 1]) {
-      path(ctx, [[s * 6 * k, 0], [s * 26 * k, -30 * k], [s * 22 * k, -33 * k], [s * 3 * k, -4 * k]]);
-      finish(ctx, accent, ink, 2.5 * k);
+      path(ctx, [[s * 4 * k, -2 * k], [s * 28 * k, -38 * k], [s * 24 * k, -41 * k], [s * 1 * k, -6 * k]]);
+      finish(ctx, '#e8eef6', ink, 2.5 * k);
+    }
+    figure(ctx, k, fill, ink);
+    path(ctx, [[-10 * k, -27 * k], [10 * k, -27 * k], [10 * k, -23 * k], [-10 * k, -23 * k]]);
+    finish(ctx, accent, ink, 2 * k);
+    for (const s of [-1, 1]) {
+      path(ctx, [[s * 10 * k, -6 * k], [s * 17 * k, -6 * k], [s * 17 * k, -2 * k], [s * 10 * k, -2 * k]]);
+      finish(ctx, accent, ink, 2 * k);
     }
   },
   bomb(ctx, k, fill, ink, accent) {
-    path(ctx, [[-13 * k, 16 * k], [-13 * k, -6 * k], [0, -13 * k], [13 * k, -6 * k], [13 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    circle(ctx, 0, -20 * k, 8 * k);
-    finish(ctx, fill, ink, 3 * k);
-    circle(ctx, 17 * k, -16 * k, 8 * k);
-    finish(ctx, '#3b3b4a', ink, 2.5 * k);
-    path(ctx, [[20 * k, -24 * k], [24 * k, -32 * k], [27 * k, -28 * k]]);
+    figure(ctx, k, fill, ink, { wide: 1.1 });
+    path(ctx, [[-9 * k, -26 * k], [9 * k, -26 * k], [9 * k, -21 * k], [-9 * k, -21 * k]]);
+    finish(ctx, '#3b3b4a', ink, 2 * k);
+    circle(ctx, 19 * k, -18 * k, 10 * k);
+    finish(ctx, '#3b3b4a', ink, 3 * k);
+    path(ctx, [[21 * k, -28 * k], [26 * k, -38 * k], [30 * k, -33 * k]]);
     finish(ctx, accent, ink, 2 * k);
   },
-  star(ctx, k, fill, ink, accent) {
-    path(ctx, [[-14 * k, 16 * k], [0, -10 * k], [14 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[-14 * k, -14 * k], [0, -42 * k], [14 * k, -14 * k]]);
+  staff(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink);
+    path(ctx, [[-12 * k, -28 * k], [0, -46 * k], [12 * k, -28 * k]]);
     finish(ctx, accent, ink, 3 * k);
-    circle(ctx, 0, -10 * k, 7 * k);
-    finish(ctx, fill, ink, 2.5 * k);
-    const sx = -20 * k;
-    const sy = -4 * k;
-    const pts = [];
-    for (let i = 0; i < 10; i += 1) {
-      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
-      const r = i % 2 === 0 ? 8 * k : 3.5 * k;
-      pts.push([sx + Math.cos(a) * r, sy + Math.sin(a) * r]);
-    }
-    path(ctx, pts);
-    finish(ctx, '#ffffff', ink, 2 * k);
+    stick(ctx, k, -20, 16, -20, -30, haloPass ? INK : ink, 3.5);
+    path(ctx, [[-20 * k, -46 * k], [-13 * k, -36 * k], [-20 * k, -26 * k], [-27 * k, -36 * k]]);
+    finish(ctx, '#bdf3ff', ink, 2.5 * k);
   },
-  chevron(ctx, k, fill, ink, accent) {
-    path(ctx, [[-16 * k, 16 * k], [0, -4 * k], [16 * k, 16 * k], [0, 8 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    path(ctx, [[-10 * k, -14 * k], [0, -30 * k], [10 * k, -14 * k], [0, -6 * k]]);
-    finish(ctx, accent, ink, 3 * k);
-    path(ctx, [[14 * k, -2 * k], [26 * k, -12 * k], [24 * k, -4 * k]]);
-    finish(ctx, fill, ink, 2 * k);
+  dagger(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { wide: 0.9 });
+    ctx.beginPath();
+    ctx.arc(0, -24 * k, 10 * k, Math.PI * 1.05, Math.PI * 1.95);
+    finish(ctx, accent, ink, 2.5 * k);
+    path(ctx, [[12 * k, -2 * k], [30 * k, -20 * k], [33 * k, -17 * k], [15 * k, 1 * k]]);
+    finish(ctx, '#e8eef6', ink, 2.5 * k);
+    path(ctx, [[9 * k, -5 * k], [18 * k, 4 * k], [16 * k, 6 * k], [7 * k, -3 * k]]);
+    finish(ctx, accent, ink, 2 * k);
   },
   flag(ctx, k, fill, ink, accent) {
-    path(ctx, [[-10 * k, 16 * k], [-10 * k, -8 * k], [8 * k, -8 * k], [8 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3 * k);
-    circle(ctx, -1 * k, -17 * k, 8 * k);
-    finish(ctx, fill, ink, 3 * k);
-    ctx.beginPath();
-    ctx.moveTo(14 * k, 16 * k);
-    ctx.lineTo(14 * k, -40 * k);
-    ctx.lineWidth = 3.5 * k;
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-    path(ctx, [[14 * k, -40 * k], [32 * k, -34 * k], [14 * k, -26 * k]]);
+    figure(ctx, k, fill, ink);
+    path(ctx, [[-10 * k, -30 * k], [10 * k, -30 * k], [7 * k, -36 * k], [-7 * k, -36 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+    stick(ctx, k, 18, 16, 18, -46, haloPass ? INK : ink, 3.5);
+    path(ctx, [[18 * k, -46 * k], [38 * k, -40 * k], [18 * k, -32 * k]]);
     finish(ctx, accent, ink, 2.5 * k);
   },
+  // Raiders
   horns(ctx, k, fill, ink, accent) {
-    path(ctx, [[-15 * k, 16 * k], [-15 * k, -14 * k], [15 * k, -14 * k], [15 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3.5 * k);
+    figure(ctx, k, fill, ink, { wide: 1.15, square: true });
     for (const s of [-1, 1]) {
-      path(ctx, [[s * 8 * k, -14 * k], [s * 22 * k, -34 * k], [s * 15 * k, -14 * k]]);
-      finish(ctx, accent, ink, 3 * k);
-    }
-    path(ctx, [[-10 * k, -6 * k], [10 * k, -6 * k], [10 * k, 0], [-10 * k, 0]]);
-    finish(ctx, accent, accent, 1);
-  },
-  antenna(ctx, k, fill, ink, accent) {
-    circle(ctx, 0, 2 * k, 14 * k);
-    finish(ctx, fill, ink, 3.5 * k);
-    ctx.beginPath();
-    ctx.moveTo(0, -12 * k);
-    ctx.lineTo(0, -34 * k);
-    ctx.lineWidth = 3 * k;
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-    circle(ctx, 0, -36 * k, 5 * k);
-    finish(ctx, accent, ink, 2.5 * k);
-    circle(ctx, 4 * k, 0, 4.5 * k);
-    finish(ctx, accent, accent, 1);
-    path(ctx, [[12 * k, -2 * k], [26 * k, -16 * k], [28 * k, -10 * k], [14 * k, 4 * k]]);
-    finish(ctx, fill, ink, 2.5 * k);
-  },
-  wedge(ctx, k, fill, ink, accent) {
-    path(ctx, [[-20 * k, 16 * k], [-16 * k, -18 * k], [22 * k, 4 * k], [20 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3.5 * k);
-    path(ctx, [[16 * k, -6 * k], [26 * k, -2 * k], [24 * k, 14 * k], [16 * k, 14 * k]]);
-    finish(ctx, accent, ink, 3 * k);
-    circle(ctx, -6 * k, -4 * k, 4 * k);
-    finish(ctx, accent, accent, 1);
-  },
-  pod(ctx, k, fill, ink, accent) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 14 * k, 17 * k, 0, 0, Math.PI * 2);
-    finish(ctx, fill, ink, 3.5 * k);
-    path(ctx, [[-4 * k, -14 * k], [4 * k, -14 * k], [4 * k, -24 * k], [-4 * k, -24 * k]]);
-    finish(ctx, accent, ink, 2 * k);
-    for (const s of [-1, 1]) {
-      circle(ctx, s * 18 * k, -8 * k, 6 * k);
+      path(ctx, [[s * 6 * k, -31 * k], [s * 24 * k, -46 * k], [s * 18 * k, -34 * k], [s * 10 * k, -27 * k]]);
       finish(ctx, accent, ink, 2.5 * k);
     }
   },
-  barrel(ctx, k, fill, ink, accent) {
-    path(ctx, [[-13 * k, 16 * k], [-16 * k, 0], [-13 * k, -16 * k], [13 * k, -16 * k], [16 * k, 0], [13 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3.5 * k);
-    path(ctx, [[-15 * k, -3 * k], [15 * k, -3 * k], [15 * k, 3 * k], [-15 * k, 3 * k]]);
+  sling(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { square: true });
+    stick(ctx, k, 10, -10, 18, -32, haloPass ? INK : ink, 3);
+    ctx.beginPath();
+    ctx.arc(24 * k, -38 * k, 9 * k, 0, Math.PI * 2);
+    ctx.lineWidth = 2 * k + haloPass;
+    ctx.strokeStyle = haloPass ? INK : ink;
+    ctx.stroke();
+    circle(ctx, 32 * k, -42 * k, 5 * k);
     finish(ctx, accent, ink, 2 * k);
-    path(ctx, [[0, -16 * k], [4 * k, -30 * k], [8 * k, -26 * k]]);
+  },
+  ram(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { wide: 1.25, square: true });
+    path(ctx, [[-16 * k, -12 * k], [26 * k, -12 * k], [26 * k, -3 * k], [-16 * k, -3 * k]]);
+    finish(ctx, '#a0663a', ink, 3 * k);
+    path(ctx, [[24 * k, -16 * k], [34 * k, -14 * k], [34 * k, -1 * k], [24 * k, 1 * k]]);
+    finish(ctx, accent, ink, 3 * k);
+  },
+  wrench(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { square: true, eye: '#6be07a' });
+    stick(ctx, k, 14, -4, 24, -30, haloPass ? INK : ink, 4.5);
+    path(ctx, [[18 * k, -34 * k], [22 * k, -44 * k], [26 * k, -38 * k], [30 * k, -44 * k], [33 * k, -33 * k], [25 * k, -28 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+  },
+  overhead(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { wide: 1.3, square: true });
+    stick(ctx, k, -10, -12, -8, -36, haloPass ? INK : ink, 3);
+    stick(ctx, k, 10, -12, 8, -36, haloPass ? INK : ink, 3);
+    circle(ctx, 0, -44 * k, 11 * k);
+    finish(ctx, '#3b3b4a', ink, 3 * k);
+    path(ctx, [[4 * k, -54 * k], [8 * k, -62 * k], [12 * k, -56 * k]]);
     finish(ctx, accent, ink, 2 * k);
   },
   tower(ctx, k, fill, ink, accent) {
-    path(ctx, [[-12 * k, 16 * k], [-12 * k, -18 * k], [12 * k, -18 * k], [12 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3.5 * k);
-    path(ctx, [[-26 * k, -16 * k], [-10 * k, -20 * k], [-10 * k, 14 * k], [-26 * k, 10 * k]]);
+    figure(ctx, k, fill, ink, { square: true });
+    path(ctx, [[-30 * k, -30 * k], [-10 * k, -34 * k], [-10 * k, 16 * k], [-30 * k, 12 * k]]);
     finish(ctx, accent, ink, 3 * k);
-    circle(ctx, 4 * k, -8 * k, 4 * k);
-    finish(ctx, accent, accent, 1);
+    path(ctx, [[-22 * k, -22 * k], [-18 * k, -22 * k], [-18 * k, 4 * k], [-22 * k, 4 * k]]);
+    finish(ctx, '#ffffff', '#ffffff', 1);
   },
-  crown(ctx, k, fill, ink, accent) {
-    path(ctx, [[-16 * k, 16 * k], [-14 * k, -14 * k], [14 * k, -14 * k], [16 * k, 16 * k]]);
-    finish(ctx, fill, ink, 3.5 * k);
-    path(ctx, [[-14 * k, -14 * k], [-14 * k, -34 * k], [-6 * k, -24 * k], [0, -38 * k], [6 * k, -24 * k], [14 * k, -34 * k], [14 * k, -14 * k]]);
-    finish(ctx, accent, ink, 3 * k);
-    path(ctx, [[-8 * k, -4 * k], [8 * k, -4 * k], [6 * k, 4 * k], [-6 * k, 4 * k]]);
-    finish(ctx, accent, accent, 1);
+  plume(ctx, k, fill, ink, accent) {
+    path(ctx, [[-14 * k, -12 * k], [14 * k, -12 * k], [22 * k, 14 * k], [-22 * k, 14 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+    figure(ctx, k, fill, ink, { wide: 1.1, square: true });
+    path(ctx, [[-2 * k, -32 * k], [6 * k, -52 * k], [20 * k, -54 * k], [12 * k, -44 * k], [6 * k, -32 * k]]);
+    finish(ctx, accent, ink, 2.5 * k);
+    stick(ctx, k, 16, 2, 16, -24, haloPass ? INK : '#d9dde6', 3);
   },
   gear(ctx, k, fill, ink, accent) {
+    figure(ctx, k, fill, ink, { wide: 1.4 });
     const pts = [];
     for (let i = 0; i < 16; i += 1) {
       const a = (i / 16) * Math.PI * 2;
-      const r = i % 2 === 0 ? 26 * k : 20 * k;
-      pts.push([Math.cos(a) * r, -6 * k + Math.sin(a) * r]);
+      const r = i % 2 === 0 ? 17 * k : 13 * k;
+      pts.push([Math.cos(a) * r, -28 * k + Math.sin(a) * r]);
     }
     path(ctx, pts);
-    finish(ctx, fill, ink, 4 * k);
-    path(ctx, [[-14 * k, -2 * k], [14 * k, -2 * k], [10 * k, 10 * k], [-10 * k, 10 * k]]);
-    finish(ctx, '#ffffff', ink, 2.5 * k);
+    finish(ctx, fill, ink, 3.5 * k);
+    path(ctx, [[-9 * k, -24 * k], [9 * k, -24 * k], [7 * k, -18 * k], [-7 * k, -18 * k]]);
+    finish(ctx, '#ffffff', ink, 2 * k);
     for (const s of [-1, 1]) {
-      circle(ctx, s * 8 * k, -14 * k, 5 * k);
-      finish(ctx, accent, ink, 2 * k);
+      circle(ctx, s * 6 * k, -32 * k, 3.5 * k);
+      finish(ctx, accent, ink, 1.5 * k);
+      path(ctx, [[s * 16 * k, -12 * k], [s * 30 * k, -4 * k], [s * 26 * k, 4 * k], [s * 14 * k, 0]]);
+      finish(ctx, accent, ink, 2.5 * k);
     }
-    path(ctx, [[-12 * k, -30 * k], [-6 * k, -44 * k], [0, -34 * k], [6 * k, -44 * k], [12 * k, -30 * k]]);
-    finish(ctx, accent, ink, 3 * k);
   },
   cart(ctx, k, fill, ink, accent) {
     path(ctx, [[-22 * k, 8 * k], [-22 * k, -14 * k], [22 * k, -14 * k], [22 * k, 8 * k]]);
@@ -263,8 +264,8 @@ const SHAPES = {
 };
 
 export const SHAPE_OF = {
-  vanguard: 'shield', ranger: 'bow', medic: 'cross', striker: 'blade', sapper: 'bomb', frostcaller: 'star', scout: 'chevron', herald: 'flag',
-  raider: 'horns', slinger: 'antenna', rammer: 'wedge', patcher: 'pod', boomer: 'barrel', shieldbot: 'tower', captain: 'crown', gearjaw: 'gear', cart: 'cart',
+  vanguard: 'shield', ranger: 'bow', medic: 'cross', striker: 'blade', sapper: 'bomb', frostcaller: 'staff', scout: 'dagger', herald: 'flag',
+  raider: 'horns', slinger: 'sling', rammer: 'ram', patcher: 'wrench', boomer: 'overhead', shieldbot: 'tower', captain: 'plume', gearjaw: 'gear', cart: 'cart',
 };
 
 /**
@@ -285,7 +286,7 @@ export function drawUnitSilhouette(ctx, kind, team, x, y, size, opts = {}) {
   if (opts.faded) ctx.globalAlpha = 0.55;
   const shape = SHAPES[SHAPE_OF[kind]] ?? (enemy ? SHAPES.horns : SHAPES.shield);
   // A thick dark halo first, so every silhouette reads at thumbnail size and in greyscale.
-  haloPass = 7 * k;
+  haloPass = Math.max(2, 3.6 * k);
   shape(ctx, k, fill, ink, accent);
   haloPass = 0;
   shape(ctx, k, fill, ink, accent);

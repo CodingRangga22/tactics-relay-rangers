@@ -5,13 +5,19 @@ import { INK } from './unit-silhouettes.js';
 const T = LAYOUT.tile;
 
 /** Tint a set of tiles lightly and outline only the region's outer edge. */
-export function drawRegion(ctx, tiles, fill, edge, width = 3) {
+export function drawRegion(ctx, tiles, fill, edge, width = 3, untinted = []) {
   const set = new Set(tiles.map(([x, y]) => `${x},${y}`));
+  const skip = new Set(untinted.map(([x, y]) => `${x},${y}`));
+  // 'screen' blending can only lighten: the tint never turns into a dark wash over the board.
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
   ctx.fillStyle = fill;
   for (const [x, y] of tiles) {
+    if (skip.has(`${x},${y}`)) continue;
     const [px, py] = tileToScreen(x, y);
     ctx.fillRect(px, py, T, T);
   }
+  ctx.restore();
   ctx.strokeStyle = edge;
   ctx.lineWidth = width;
   ctx.lineCap = 'round';
@@ -29,12 +35,12 @@ export function drawRegion(ctx, tiles, fill, edge, width = 3) {
 
 /** Reachable tiles: pale blue tint, blue edge. */
 export function drawMoveOverlay(ctx, tiles) {
-  drawRegion(ctx, tiles, 'rgba(42, 109, 244, 0.17)', '#2a6df4', 3);
+  drawRegion(ctx, tiles, 'rgba(110, 180, 255, 0.24)', '#2a6df4', 2);
 }
 
 /** Attack range: pale red tint, red edge (dashed inside so both overlays read when they overlap). */
-export function drawAttackOverlay(ctx, tiles, friendly = false) {
-  drawRegion(ctx, tiles, friendly ? 'rgba(47, 208, 110, 0.16)' : 'rgba(232, 67, 46, 0.13)', friendly ? '#1fa95a' : '#e8432e', 3);
+export function drawAttackOverlay(ctx, tiles, friendly = false, alreadyTinted = []) {
+  drawRegion(ctx, tiles, friendly ? 'rgba(120, 255, 170, 0.22)' : 'rgba(255, 120, 110, 0.24)', friendly ? '#1fa95a' : '#e8432e', 2, alreadyTinted);
 }
 
 /** The planned path: a white dotted trail with an arrowhead. */

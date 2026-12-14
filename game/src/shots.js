@@ -31,8 +31,9 @@ function freezeFloaters(fx, events, age, battle) {
     // Over the unit where it stands now (a push may have moved it since the blow).
     const t = unitById(battle, r.targetId);
     const [x, y] = t && t.alive ? [t.x, t.y] : [r.x, r.y];
-    if (r.hit) addFloater(fx, x, y, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage');
-    else addFloater(fx, x, y, 'MISS', 'miss', 0, r.reasonText);
+    const high = Boolean(t?.boss);
+    if (r.hit) addFloater(fx, x, y, `${r.crit ? 'CRIT ' : ''}-${r.dmg}`, r.crit ? 'crit' : 'damage', 0, null, high);
+    else addFloater(fx, x, y, 'MISS', 'miss', 0, r.reasonText, high);
   }
   for (const f of fx.floaters) f.t = age;
 }

@@ -17,8 +17,8 @@ export function addMoveTween(fx, unitId, path) {
 }
 
 /** A big number over a tile: "-8" red, "+7" green, "MISS" grey, "CRIT -12" gold. */
-export function addFloater(fx, x, y, label, kind = 'damage', delay = 0, reason = null) {
-  fx.floaters.push({ x, y, label, kind, reason, t: -delay, life: reason ? 2 : 1.3 });
+export function addFloater(fx, x, y, label, kind = 'damage', delay = 0, reason = null, high = false) {
+  fx.floaters.push({ x, y, label, kind, reason, high, t: -delay, life: reason ? 2 : 1.3 });
 }
 
 /** A relay landed: the chain box above the panel pulses for a moment (nothing is drawn over the board). */
@@ -120,9 +120,9 @@ export function drawEffects(ctx, fx) {
 export function drawFloater(ctx, f) {
   const [px, py] = tileToScreen(f.x, f.y);
   const pop = f.t < 0.12 ? 0.6 + (f.t / 0.12) * 0.6 : 1.2 - Math.min(0.2, (f.t - 0.12) * 0.6);
-  const size = (f.kind === 'miss' ? 40 : f.kind === 'relay' ? 30 : 64) * pop * (f.big ?? 1);
-  // Centred on the unit that was hit, rising only a little.
-  const y = py + LAYOUT.tile * 0.62 - Math.min(1, f.t / f.life) * 12;
+  const size = (f.kind === 'miss' ? 38 : f.kind === 'relay' ? 30 : 54) * pop * (f.big ?? 1);
+  // Above the unit's HP bar (never over the figure), rising only a little.
+  const y = py - (f.high ? 72 : 22) - Math.min(1, f.t / f.life) * 10;
   ctx.save();
   ctx.globalAlpha = f.t > f.life - 0.3 ? Math.max(0, (f.life - f.t) / 0.3) : 1;
   ctx.font = `900 ${size}px ${FONT}`;

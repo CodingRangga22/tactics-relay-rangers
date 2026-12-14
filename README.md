@@ -6,10 +6,10 @@
 
 **RELAY RANGERS** is a bright, original turn-based tactics game for the browser. Its one rule: **every action hands the next ally a bonus**. Whatever a Ranger does passes a RELAY to the next ally in the turn order: a move passes +1 MOVE, an attack +2 DMG, a heal +1 RANGE, a guard +COVER. Spend the bonus you were handed and the chain grows; at chain x3 every relay is boosted. The turn-order bar shows the bonus riding on the next ally's portrait.
 
-- A 13x9 diorama board: every tile a block, hills one level up, rock cliffs two, shallows sunk with waterfalls over the front edge; interleaved turn order by speed; move and attack ranges drawn as light tints with outlined edges
+- A 13x9 diorama board: every tile a block, hills raised 14 px, rock cliffs 28 px (units stand on top), shallows sunk with waterfalls over the front edge; interleaved turn order by speed; move and attack ranges drawn as light tints with outlined edges
 - An itemised forecast (hit from its base with each modifier, damage parts, KILL tag, counter, when the target acts next) and a relay plan ribbon that spells out the chain and the strike it sets up
 - 6 status effects shown as icons on the units (burn, chill, pinned, guarded, marked, shaken) and 3 difficulties on the mission select
-- 8 squad classes with distinct silhouettes (Vanguard, Ranger, Medic, Striker, Sapper, Frostcaller, Scout, Herald), 24 abilities that combine: push into fire, set tiles ablaze, freeze shallows to ice, mark prey, smoke cover, and the Herald's Rally Horn that adds a link to the relay chain
+- 8 squad classes drawn as small figures with their own prop and distinct silhouettes (Vanguard shield, Ranger bow, Medic cross staff, Striker twin blades, Sapper bomb, Frostcaller ice staff, Scout dagger, Herald flag), 24 abilities that combine: push into fire, set tiles ablaze, freeze shallows to ice, mark prey, smoke cover, and the Herald's Rally Horn that adds a link to the relay chain
 - Terrain that changes the plan: hedges (half cover), hills (high ground), shallows (slow), fire, ice (slide), mud (stops you), gates (chokepoint cover) and healing glades
 - 7 Raider kinds plus the boss GEARJAW (it overdrives at half HP); the AI telegraphs its next strike on the board (red marked tile with the damage it will deal)
 - Attack forecast before you commit (hit %, damage, crit, counter, and why), a log that says why a shot missed
